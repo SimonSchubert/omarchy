@@ -355,6 +355,9 @@ QtObject {
   readonly property QtObject bar: QtObject {
     readonly property int sizeHorizontal: root.barToken("size-horizontal", 26)
     readonly property int sizeVertical:   root.barToken("size-vertical",   28)
+    // A top or bottom bar on a phone-sized screen (compact): taller, like a
+    // phone's status bar, so it is easier to hit and reads as one.
+    readonly property int sizeCompact:    root.barToken("size-compact",    34)
     // Calibrated notch cutout height in logical px, for panels whose real
     // cutout differs from the derived default (see BarModel.notchHeight).
     // 0 means derive it. Physical alignment, so it never scales with font.

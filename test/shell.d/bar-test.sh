@@ -26,6 +26,27 @@ assertEqual(bar.pickDrawnSlot([undrawn]), undrawn, 'bar falls back to an undrawn
 assertEqual(bar.pickDrawnSlot([]), null, 'bar reports no slot when there are none')
 assertEqual(bar.pickDrawnSlot(null), null, 'bar tolerates a missing slot list')
 
+// A phone-sized screen's bar picks the phone status widgets out of the user's
+// layout, wherever they are and in the phone's order, and drops what the user
+// removed.
+const compactLayout = {
+  left: ['menu#1', 'ws#2'],
+  centerBegin: ['ind#3'],
+  center: ['clock#4'],
+  centerEnd: ['weather#5'],
+  right: ['tray#6', 'net#7', 'clock#8', 'power#9'],
+  tray: ['bt#10']
+}
+const compactEntries = {
+  'menu#1': { id: 'omarchy.menu' }, 'ws#2': { id: 'omarchy.workspaces' }, 'ind#3': { id: 'omarchy.indicators' },
+  'clock#4': { id: 'omarchy.clock' }, 'weather#5': { id: 'omarchy.weather' }, 'tray#6': { id: 'omarchy.tray' },
+  'net#7': { id: 'omarchy.network' }, 'clock#8': { id: 'omarchy.clock' }, 'power#9': { id: 'omarchy.power' }, 'bt#10': { id: 'omarchy.bluetooth' }
+}
+assertDeepEqual(
+  bar.compactSections(compactLayout, compactEntries, ['omarchy.clock', 'omarchy.indicators'], ['omarchy.bluetooth', 'omarchy.network', 'omarchy.power']),
+  { left: ['clock#4', 'ind#3'], centerBegin: [], center: [], centerEnd: [], right: ['net#7', 'power#9'], tray: ['bt#10'] },
+  'a compact bar shows the first clock and the indicators at its start, network and power at its end, and nothing the layout lacks or only the tray drawer holds')
+
 // The bar drops its input under a real fullscreen window on its workspace, so
 // the window gets the clicks along the edge; a maximized one keeps the bar.
 const output = { x: 0, y: 0, width: 1280, height: 800 }

@@ -81,6 +81,10 @@ The `omarchy.indicators` widget loads individual bar indicators from `indicators
 
 All widgets work in `top`, `bottom`, `left`, and `right` positions. Popups anchor on the side opposite the bar edge, sliding into the workspace. Vertical bars use 28px width; widgets that show text fall back to compact icon-only forms (e.g. `media` hides its scrolling label).
 
+## Phone-sized screens
+
+On a screen under 600 logical pixels wide (where Android's tablet layouts start), a top or bottom bar shows what a phone status bar does: `omarchy.clock` (as `compactFormat`, default `HH:mm`) and `omarchy.indicators` at its start, `omarchy.bluetooth`, `omarchy.network` and `omarchy.power` at its end, drawn 1.2x on a `size-compact` (34px) bar. Only widgets the layout has are shown; the rest stay configured and come back on a larger screen. Widgets can't be dragged on that bar, since it isn't the stored layout. Side bars are unchanged.
+
 ## Icon geometry
 
 Use `BarIconButton` from `qs.Ui` for bar icons. It fits the visible glyph bounds to `Style.bar.iconSize` and centers them on both axes. It preserves each glyph's aspect ratio. Set `labelText` for an adjacent text label, such as the battery percentage.

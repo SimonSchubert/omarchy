@@ -804,7 +804,43 @@ Item {
   // intentionally taller bar still wins.
   function thicknessFor(screen) {
     if (root.vertical || !screen) return root.barSize
-    return Math.max(root.barSize, BarModel.notchFloor(root.displayCutouts, root.position, screen.name, screen.width, screen.height, screen.devicePixelRatio, root.panelModeFor(screen), Style.bar.notchHeight))
+    var base = root.compactScreen(screen) ? Math.max(root.barSize, Style.bar.sizeCompact) : root.barSize
+    return Math.max(base, BarModel.notchFloor(root.displayCutouts, root.position, screen.name, screen.width, screen.height, screen.devicePixelRatio, root.panelModeFor(screen), Style.bar.notchHeight))
+  }
+
+  // A phone-sized screen: under 600 logical pixels wide, where Android stops
+  // calling a screen a tablet (sw600dp). Its width alone, so a landscape
+  // laptop at a high scale (1920x1080 at 2x is 960x540) keeps its desktop
+  // bar, and so does a phone turned sideways, which has the room for it. A
+  // top or bottom bar there is a phone status bar: taller, and showing what a
+  // phone's does (compactSections). Side bars stay as they are.
+  readonly property int compactMaxWidth: 600
+  // How much larger a compact bar draws its widgets.
+  readonly property real compactScale: 1.2
+  function compactScreen(screen) {
+    return !root.vertical && !!screen && screen.width > 0 && screen.width < root.compactMaxWidth
+  }
+
+  // What a phone status bar shows, by widget id: the time with the states
+  // that are on (do not disturb, night light, ...) beside it, and the
+  // connection and battery icons at the other end. Taken from the widgets
+  // the layout has, so a widget the user removed stays gone; the rest of the
+  // layout stays configured, and shows again on a larger screen.
+  readonly property var compactLeftIds: ["omarchy.clock", "omarchy.indicators"]
+  readonly property var compactRightIds: ["omarchy.bluetooth", "omarchy.network", "omarchy.power"]
+  readonly property var compactSections: BarModel.compactSections(layoutWidgets.sections, layoutWidgets.entries, compactLeftIds, compactRightIds)
+
+  function sectionsFor(window) {
+    return window && window.compact ? compactSections : layoutWidgets.sections
+  }
+
+  // A compact bar's clock shows the time alone, as a phone's does, unless the
+  // entry sets compactFormat.
+  function compactSettings(entry, settings) {
+    if (BarModel.entryId(entry) !== "omarchy.clock") return settings
+    var out = Object.assign({}, settings)
+    out.format = settings && settings.compactFormat ? settings.compactFormat : "HH:mm"
+    return out
   }
 
   // Each screen's bar thickness, by screen name: barSize, or more where a notch
@@ -1985,6 +2021,7 @@ Item {
     }
 
     readonly property var panelMode: root.panelModeFor(screen)
+    readonly property bool compact: root.compactScreen(screen)
 
     readonly property bool centerBesideRight: BarModel.centerBesideRight(root.displayCutouts, root.position, screen.name, screen.width, screen.height, screen.devicePixelRatio, panelMode)
 
@@ -2271,21 +2308,25 @@ Item {
       Item {
         anchors.fill: parent
 
-        WidgetPool { id: horizontalPool }
+        WidgetPool { id: horizontalPool; compact: barWindow.compact }
 
         CenterModules {
           anchors.fill: parent
           window: barWindow
           pool: horizontalPool
-          drawn: !barWindow.centerBesideRight
+          drawn: !barWindow.centerBesideRight && !barWindow.compact
         }
 
         LeftModules {
           window: barWindow
           pool: horizontalPool
           anchors.left: parent.left
-          anchors.leftMargin: Style.space(8)
+          anchors.leftMargin: barWindow.compact ? Style.space(14) : Style.space(8)
           anchors.verticalCenter: parent.verticalCenter
+          // A phone's status bar text and icons are larger than a desktop
+          // bar's; scaled from the edge the list is anchored by.
+          scale: barWindow.compact ? root.compactScale : 1
+          transformOrigin: Item.Left
         }
 
         RightModules {
@@ -2293,8 +2334,10 @@ Item {
           pool: horizontalPool
           id: rightModules
           anchors.right: parent.right
-          anchors.rightMargin: Style.space(8)
+          anchors.rightMargin: barWindow.compact ? Style.space(14) : Style.space(8)
           anchors.verticalCenter: parent.verticalCenter
+          scale: barWindow.compact ? root.compactScale : 1
+          transformOrigin: Item.Right
         }
 
         // Where a display notch covers the middle of the bar, the center
@@ -2305,7 +2348,7 @@ Item {
         CenterSections {
           window: barWindow
           pool: horizontalPool
-          active: barWindow.centerBesideRight
+          active: barWindow.centerBesideRight && !barWindow.compact
           besideRight: true
           anchors.right: rightModules.left
           anchors.rightMargin: Style.space(4)
@@ -2600,13 +2643,13 @@ Item {
   }
 
   component LeftModules: ModuleList {
-    keys: root.layoutWidgets.sections.left
+    keys: root.sectionsFor(window).left
     region: "left"
     fixedEdge: "start"
   }
 
   component RightModules: ModuleList {
-    keys: root.layoutWidgets.sections.right
+    keys: root.sectionsFor(window).right
     region: "right"
     fixedEdge: "end"
   }
@@ -2973,6 +3016,8 @@ Item {
     // Key -> its WidgetHost, and the ModuleSlot showing it.
     property var hosts: ({})
     property var slots: ({})
+    // On a compact surface (root.compactScreen).
+    property bool compact: false
 
     width: 0
     height: 0
@@ -3043,7 +3088,7 @@ Item {
     // Whether a fullscreen window covers this widget's bar surface.
     readonly property bool underFullscreen: !!owner && !!owner.window && !!owner.window.underFullscreen
     readonly property string moduleName: root.entryId(entry)
-    readonly property var moduleSettings: root.entrySettings(entry)
+    readonly property var moduleSettings: pool && pool.compact ? root.compactSettings(entry, root.entrySettings(entry)) : root.entrySettings(entry)
     readonly property string customType: root.customModuleType(entry)
     readonly property var registryMetadata: root.barWidgetRegistry.metadataFor(root.canonicalWidgetId(moduleName))
     readonly property bool firstParty: registryMetadata && registryMetadata.firstParty === true
@@ -3398,7 +3443,7 @@ Item {
       property var heldTarget: null
       property real pressedX: 0
       property real pressedY: 0
-      readonly property bool canReorder: root.shell && typeof root.shell.mutateShellConfig === "function"
+      readonly property bool canReorder: root.shell && typeof root.shell.mutateShellConfig === "function" && !(slot.window && slot.window.compact)
       readonly property real dragThreshold: Style.space(4)
 
       anchors.fill: parent
