@@ -39,7 +39,9 @@ Item {
           return false
         }
 
-        visible: Util.isNarrowWidth(screen ? screen.width : 0) && !fullscreen
+        // The screen it was made for: the window's own screen follows whether
+        // it is shown, so reading that here would loop.
+        visible: Util.isNarrowWidth(modelData ? modelData.width : 0) && !fullscreen
         color: Color.background
 
         WlrLayershell.namespace: "omarchy-gesture-bar"

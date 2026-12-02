@@ -649,10 +649,61 @@ Item {
   }
 
   // Inline components do not see this file's ids, so each one is handed the service.
+  //
+  // On a phone-sized screen (Util.isNarrowWidth) the desktop is a phone's home
+  // screen: a swipe up on it brings up the dock's app grid, the app drawer,
+  // following the finger, and lets it settle open or closed on release.
   component DesktopClicks: MouseArea {
+    id: desktop
+
     required property var service
+    property point pressPoint
+    property bool pulling: false
+    property real lastY: 0
+    property real lastMoveTime: 0
+    // Upward speed in pixels a second as the press ended: Qt's, from the
+    // events' own timestamps, so a busy shell reading them late does not make
+    // a slow release look like a fling. Qt keeps the speed a finger last
+    // moved at, so one that rested before lifting counts as still.
+    property real releaseVelocity: 0
+    readonly property real slop: Style.space(12)
+
+    function endPull() {
+      if (!desktop.pulling) return
+      desktop.pulling = false
+      IpcRegistry.call("omarchy.dock", "appsRelease", [desktop.releaseVelocity])
+    }
+
     anchors.fill: parent
     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    onPressed: function(mouse) {
+      desktop.pressPoint = Qt.point(mouse.x, mouse.y)
+      desktop.pulling = false
+      desktop.lastY = mouse.y
+      desktop.releaseVelocity = 0
+    }
+    onPositionChanged: function(mouse) {
+      if (!(mouse.buttons & Qt.LeftButton) || !Util.isNarrowWidth(desktop.width)) return
+      // A release repeats the last position; it is no move.
+      if (mouse.y === desktop.lastY) return
+      desktop.lastY = mouse.y
+      desktop.lastMoveTime = Date.now()
+      var up = desktop.pressPoint.y - mouse.y
+      if (!desktop.pulling) {
+        if (up <= desktop.slop || up <= Math.abs(mouse.x - desktop.pressPoint.x)) return
+        desktop.pulling = true
+      }
+      IpcRegistry.call("omarchy.dock", "appsPull", [up - desktop.slop])
+    }
+    onReleased: desktop.endPull()
+    onCanceled: desktop.endPull()
+
+    // Watches the press alongside the area (a passive grab) for its speed;
+    // a handler hears the release before its item does.
+    PointHandler {
+      onActiveChanged: if (!active) desktop.releaseVelocity = Date.now() - desktop.lastMoveTime > 100 ? 0 : -point.velocity.y
+    }
+
     onDoubleClicked: function(mouse) {
       if (mouse.button === Qt.RightButton) service.openThemeSwitcher()
       else service.openSelector()

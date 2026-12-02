@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
@@ -28,30 +30,122 @@ Item {
   property int selectedIndex: 0
   property var apps: []
 
-  readonly property int iconSize: Math.round(56 * Style.fontScale)
+  // On a phone-sized screen (Util.isNarrowWidth) the grid is a phone's app
+  // drawer: a sheet without a frame between the status bar and the gesture
+  // bar, four apps to a row. A press that moves scrolls it, since there is no
+  // dock there to drag an app to. It moves with the finger, as a phone's
+  // does: up from the bottom with a swipe up on the home screen (pull and
+  // release, from the background), and down with a swipe down on its header
+  // or on the list while that is at its top, its handle showing it pulls. Let
+  // go, it settles open or closed by how far it went and how fast. A tap on
+  // either bar, which the sheet leaves uncovered, closes it too.
+  readonly property bool narrow: Util.isNarrowWidth(panel.width)
+  readonly property int narrowColumns: 4
+  // What the bars reserve on the grid's screen, [left, top, right, bottom]:
+  // the window itself covers the whole screen. Hyprland's monitor record is
+  // read again as the grid opens (open), since a bar mapped after the last
+  // read would be missing from it.
+  readonly property var reserved: {
+    var monitor = panel.screen ? Hyprland.monitorFor(panel.screen) : null
+    var area = monitor && monitor.lastIpcObject ? monitor.lastIpcObject.reserved : null
+    if (!area || area.length !== 4) return [0, 0, 0, 0]
+    return [Number(area[0]) || 0, Number(area[1]) || 0, Number(area[2]) || 0, Number(area[3]) || 0]
+  }
+
+  readonly property int iconSize: Math.round((narrow ? 44 : 56) * Style.fontScale)
   readonly property int labelHeight: Math.ceil(labelMetrics.height) * 2
-  readonly property int versionHeight: Math.ceil(versionMetrics.height)
-  readonly property int cellGutter: Style.spacing.sm
-  readonly property int cellPadding: Style.spacing.lg
-  readonly property int cellWidth: Math.round(iconSize * 2.2)
+  readonly property int versionHeight: narrow ? 0 : Math.ceil(versionMetrics.height)
+  readonly property int cellGutter: narrow ? Style.spacing.xs : Style.spacing.sm
+  readonly property int cellPadding: narrow ? Style.spacing.md : Style.spacing.lg
+  // From the screen rather than the card, whose desktop width is counted in
+  // cells.
+  readonly property int cellWidth: narrow
+    ? Math.floor((panel.width - inset * 2) / narrowColumns)
+    : Math.round(iconSize * 2.2)
   readonly property int cellHeight: cellPadding * 2 + iconSize + Style.spacing.md + labelHeight + Style.spacing.xs + versionHeight
   readonly property int maxColumns: 7
   readonly property int visibleRows: 4
-  readonly property int borderWidth: Math.max(1, Style.space(2))
+  readonly property int borderWidth: narrow ? 0 : Math.max(1, Style.space(2))
   readonly property int contentMargin: Style.spacing.panelPadding
   readonly property int inset: contentMargin + borderWidth
   readonly property int headerHeight: Math.max(Style.space(36), Style.font.heading + Style.spacing.controlPaddingY * 2)
+  // The narrow sheet's handle, above the search row.
+  readonly property int handleHeight: narrow ? Style.space(14) : 0
+
+  // How far the narrow sheet sits below its place: 0 open, cardHeight gone.
+  property real sheetOffset: 0
+  // Whether a finger is moving it, rather than it settling.
+  property bool sheetHeld: false
+  // Whether that finger is on the home screen, swiping the sheet up from the
+  // background. Until it lifts the window takes neither the pointer nor the
+  // keyboard: either would take the press from the background (Qt cancels
+  // the presses of a window that loses focus), and the sheet would stop
+  // following.
+  property bool pulledFromHome: false
+  readonly property real sheetShown: !narrow || cardHeight <= 0 ? 1 : Math.max(0, Math.min(1, 1 - sheetOffset / cardHeight))
+  // A release this fast, in pixels a second, settles the sheet the way it
+  // was going however far it went.
+  readonly property real flingVelocity: Style.space(600)
+
   readonly property int headerSpacing: Style.spacing.xl
   readonly property int screenMargin: Style.space(40)
 
   // The card fits whole columns, and the grid sits centered in it so any
   // leftover width splits evenly on both sides.
-  readonly property int cardWidth: Math.min(panel.width - screenMargin * 2, maxColumns * cellWidth + inset * 2)
-  readonly property int columns: Math.max(1, Math.floor((cardWidth - inset * 2) / cellWidth))
+  readonly property int cardWidth: narrow
+    ? panel.width
+    : Math.min(panel.width - screenMargin * 2, maxColumns * cellWidth + inset * 2)
+  readonly property int columns: narrow ? narrowColumns : Math.max(1, Math.floor((cardWidth - inset * 2) / cellWidth))
   readonly property int gridWidth: columns * cellWidth
-  readonly property int cardHeight: Math.min(panel.height - screenMargin * 2, inset * 2 + headerHeight + headerSpacing + visibleRows * cellHeight)
+  readonly property int cardHeight: narrow
+    ? panel.height - reserved[1] - reserved[3]
+    : Math.min(panel.height - screenMargin * 2, inset * 2 + headerHeight + headerSpacing + visibleRows * cellHeight)
 
+  NumberAnimation {
+    id: sheetSettle
+    property bool closing: false
+    target: root
+    property: "sheetOffset"
+    duration: Style.duration(220)
+    easing.type: Easing.OutCubic
+    onFinished: if (closing) root.finishClose()
+  }
+
+  function settleSheet(open) {
+    sheetSettle.stop()
+    sheetSettle.closing = !open
+    sheetSettle.to = open ? 0 : Math.max(root.cardHeight, 1)
+    sheetSettle.start()
+  }
+
+  // The sheet follows a finger: distance is how far up from closed it is.
+  // Until the window has its screen's size the sheet waits out of sight.
+  function pull(distance) {
+    root.sheetHeld = true
+    if (!root.opened) {
+      root.pulledFromHome = true
+      root.open()
+    }
+    sheetSettle.stop()
+    root.sheetOffset = root.narrow && root.cardHeight > 0
+      ? Math.max(0, Math.min(root.cardHeight, root.cardHeight - distance))
+      : panel.height + root.cardHeight
+  }
+
+  // The finger lets go, moving velocity pixels a second upward (negative is
+  // down). The sheet goes the way it was pulled once that is a third of its
+  // height (up from home, or down from open), or flung either way.
+  function release(velocity) {
+    var opening = root.pulledFromHome
+    root.pulledFromHome = false
+    if (!root.sheetHeld) return
+    root.sheetHeld = false
+    var shown = root.cardHeight - root.sheetOffset
+    var openPast = opening ? root.cardHeight / 3 : root.cardHeight * 2 / 3
+    root.settleSheet(velocity > root.flingVelocity || (velocity > -root.flingVelocity && shown > openPast))
+  }
   function open() {
+    if (root.narrow) Hyprland.refreshMonitors()
     root.selectedIndex = 0
     if (root.appLibrary) {
       root.appLibrary.refreshIcons()
@@ -67,9 +161,30 @@ Item {
     }
     root.opened = true
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
+    // Opened by a key or a command, the narrow sheet rises by itself.
+    if (!root.sheetHeld) {
+      root.sheetOffset = root.narrow ? root.cardHeight : 0
+      if (root.narrow) root.settleSheet(true)
+    }
   }
 
+  // A narrow sheet goes down first, then closes.
   function close() {
+    if (root.narrow && root.opened && !root.dragging) {
+      if (!(sheetSettle.running && sheetSettle.closing)) {
+        root.sheetHeld = false
+        root.settleSheet(false)
+      }
+      return
+    }
+    root.finishClose()
+  }
+
+  function finishClose() {
+    sheetSettle.stop()
+    root.sheetHeld = false
+    root.pulledFromHome = false
+    root.sheetOffset = 0
     if (root.dragging && root.dock) root.dock.endExternalDrag()
     root.opened = false
     root.uninstallEntry = null
@@ -192,13 +307,19 @@ Item {
     id: panel
     shown: root.opened
     WlrLayershell.namespace: "omarchy-dock-apps"
+    mask: root.pulledFromHome ? noInput : allInput
+    shownKeyboardFocus: root.pulledFromHome ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+
+    Region { id: noInput }
+    Region { id: allInput; item: panel.contentItem }
     Rectangle {
       anchors.fill: parent
       color: Commons.Color.menu.scrim
-      opacity: root.dragging ? 0 : 1
+      opacity: root.dragging ? 0 : root.sheetShown
 
       Behavior on opacity {
         id: scrimFade
+        enabled: !root.narrow
         NumberAnimation { duration: Style.duration(scrimFade.targetValue > 0 ? 150 : 100); easing.type: Easing.OutCubic }
       }
     }
@@ -216,8 +337,9 @@ Item {
       id: card
       width: root.cardWidth
       height: root.cardHeight
-      anchors.centerIn: parent
-      radius: Style.cornerRadius
+      x: Math.round((parent.width - width) / 2)
+      y: root.narrow ? root.reserved[1] + Math.round(root.sheetOffset) : Math.round((parent.height - height) / 2)
+      radius: root.narrow ? 0 : Style.cornerRadius
       color: Commons.Color.menu.background
       borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, root.borderWidth)
       padding: root.contentMargin
@@ -232,6 +354,52 @@ Item {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: root.menuEntry = null
+      }
+
+      // Follows a finger down the narrow sheet, from anywhere above the list
+      // or from the list while that is at its top. It only watches (a passive
+      // grab), so under it the list still scrolls and the apps still take
+      // taps. Measured on the screen, since the sheet moves under the finger.
+      Item {
+        anchors.fill: parent
+        z: 20
+        visible: root.narrow
+
+        PointHandler {
+          id: sheetPull
+
+          property real startY: 0
+          property real lastY: 0
+          property real lastMoveTime: 0
+          property bool fromHeader: false
+          readonly property real slop: Style.space(8)
+
+          enabled: root.narrow && !root.uninstallEntry && !root.menuEntry
+          onActiveChanged: {
+            if (active) {
+              startY = point.scenePressPosition.y
+              lastY = startY
+              fromHeader = point.scenePressPosition.y < grid.mapToItem(null, 0, 0).y
+            } else if (root.sheetHeld) {
+              // Qt's speed of the point, from the events' own timestamps,
+              // so a busy shell reading them late does not make a slow
+              // release look like a fling. Qt keeps the speed a finger last
+              // moved at, so one that rested before lifting counts as still.
+              root.release(Date.now() - lastMoveTime > 100 ? 0 : -point.velocity.y)
+            }
+          }
+          onTranslationChanged: {
+            if (!active) return
+            var y = point.scenePosition.y
+            // A release repeats the last position; it is no move.
+            if (y === lastY) return
+            lastY = y
+            lastMoveTime = Date.now()
+            var down = y - startY - slop
+            if (!root.sheetHeld && (down <= 0 || !(fromHeader || grid.atYBeginning))) return
+            root.pull(root.cardHeight - Math.max(0, down))
+          }
+        }
       }
 
       ConfirmDialog {
@@ -300,32 +468,50 @@ Item {
         anchors.bottomMargin: card.contentBottomInset
         spacing: root.headerSpacing
 
-        Rectangle {
-          x: root.cellGutter
-          width: parent.width - root.cellGutter * 2
-          height: root.headerHeight
-          radius: Style.cornerRadius
-          color: Util.alpha(Commons.Color.menu.text, 0.06)
+        Item {
+          id: header
+          width: parent.width
+          height: root.handleHeight + root.headerHeight
 
-          Text {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Style.spacing.controlPaddingX
-            anchors.rightMargin: Style.spacing.controlPaddingX
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: root.filterText || Commons.I18n.t("dock.searchApps")
+          Rectangle {
+            visible: root.narrow
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round((root.handleHeight - height) / 2)
+            width: Style.space(36)
+            height: Math.max(3, Style.space(4))
+            radius: height / 2
             color: Commons.Color.menu.text
-            opacity: root.filterText ? 1 : 0.58
-            font.family: Style.font.menuFamily
-            font.pixelSize: Style.font.heading
-            elide: Text.ElideRight
+            opacity: 0.35
+          }
+
+          Rectangle {
+            x: root.cellGutter
+            y: root.handleHeight
+            width: parent.width - root.cellGutter * 2
+            height: root.headerHeight
+            radius: Style.cornerRadius
+            color: Util.alpha(Commons.Color.menu.text, 0.06)
+
+            Text {
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.leftMargin: Style.spacing.controlPaddingX
+              anchors.rightMargin: Style.spacing.controlPaddingX
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: root.filterText || Commons.I18n.t("dock.searchApps")
+              color: Commons.Color.menu.text
+              opacity: root.filterText ? 1 : 0.58
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.heading
+              elide: Text.ElideRight
+            }
           }
         }
 
         Item {
           width: parent.width
-          height: parent.height - root.headerHeight - parent.spacing
+          height: parent.height - header.height - parent.spacing
 
           GridView {
             id: grid
@@ -409,7 +595,7 @@ Item {
                 anchors.topMargin: Style.spacing.xs * 2
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: label.width
-                visible: cell.selected
+                visible: cell.selected && !root.narrow
                 textFormat: Text.PlainText
                 text: root.appLibrary ? root.appLibrary.version(cell.modelData) : ""
                 color: Commons.Color.menu.text
@@ -426,7 +612,8 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 // The grid would otherwise take a dragging press for a scroll.
-                preventStealing: true
+                // On a narrow screen that scroll is what a moving press is.
+                preventStealing: !root.narrow
                 onContainsMouseChanged: if (containsMouse && !root.dragging && !root.menuEntry) root.selectedIndex = cell.index
                 onPressed: function(event) {
                   cell.moved = false
@@ -435,7 +622,7 @@ Item {
                 onPositionChanged: function(event) {
                   if (!(pressedButtons & Qt.LeftButton)) return
                   if (!cell.moved && Math.hypot(event.x - cell.pressPoint.x, event.y - cell.pressPoint.y) > Style.space(4)) cell.moved = true
-                  if (cell.moved) root.dragTo(cell.modelData, cell.mapToItem(panel.contentItem, event.x, event.y))
+                  if (cell.moved && !root.narrow) root.dragTo(cell.modelData, cell.mapToItem(panel.contentItem, event.x, event.y))
                 }
                 onReleased: function(event) {
                   if (root.dragging && event.button === Qt.LeftButton) root.dropDrag()
