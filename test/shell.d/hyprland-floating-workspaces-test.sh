@@ -70,6 +70,10 @@ reset_logs
   fail "a workspace with nothing saved reports Hyprland's tiled layout"
 [[ $(run omarchy-hyprland-workspace-layout-current 4) == "scrolling" ]] ||
   fail "another workspace reports its own tiled layout"
+printf '[{ "id": 5, "name": "5", "tiledLayout": "monocle" }]\n' >"$fake/workspaces.json"
+[[ $(run omarchy-hyprland-workspace-layout-current 5) == "compact" ]] ||
+  fail "a workspace on Hyprland's monocle layout, which compact tiles with, reports compact"
+printf '[{ "id": 2, "name": "2", "tiledLayout": "dwindle" }, { "id": 4, "name": "4", "tiledLayout": "scrolling" }]\n' >"$fake/workspaces.json"
 
 mkdir -p "$modes_dir"
 printf 'o.workspace_mode({ workspace = "4", mode = "floating" })\n' >"$modes_dir/4.lua"
@@ -331,6 +335,8 @@ hl = {
   end,
   timer = function(callback) callback() end,
   get_active_workspace = function() return active end,
+  -- A desktop's, so no phone default joins in (default/hypr/narrow.lua).
+  get_monitors = function() return { { name = "DP-1", width = 2560, height = 1440, scale = 1, transform = 0 } } end,
   get_config = function(key) return config[key] end,
   config = function(values)
     if values.plugin then

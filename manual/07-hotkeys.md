@@ -47,7 +47,7 @@ If a default doesn't suit you (say you want `Super + Shift + S` for screenshots 
 | `Super + T`               | Toggle window between tiling/floating             |
 | `Super + J` | Toggle window position (horizontal/vertical) |
 | `Super + O`               | Toggle popping window into sticky'n'floating |
-| `Super + L`               | Cycle through the dwindle, floating, and scrolling layouts |
+| `Super + L`               | Cycle through the dwindle, floating, scrolling, and compact layouts |
 | `Super + Alt + L`         | Cycle through the layouts in reverse |
 | `Super + F`                 | Go full screen              |
 | `Super + Alt + F`                 | Go full width              |

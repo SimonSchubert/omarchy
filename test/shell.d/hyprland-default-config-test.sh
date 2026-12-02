@@ -346,3 +346,42 @@ focus(other)
 assert(typing == false, "a user's own disable_while_typing = false should survive leaving a game")
 LUA
 pass "touchpad stays live while typing only while a game has focus"
+
+lua - <<'LUA' || fail "a phone-sized monitor makes workspaces compact unless a default was chosen"
+local defaults, applied, handlers = {}, 0, {}
+local chosen = nil
+local monitors = { { name = "LAPTOP", width = 1920, height = 1080, scale = 2, transform = 0 } }
+hl = {
+  get_monitors = function() return monitors end,
+  on = function(event, handler) handlers[event] = handler end,
+}
+o = {
+  workspace_mode = function(spec)
+    defaults[#defaults + 1] = spec.default
+    chosen = spec.default
+  end,
+}
+package.preload["default.hypr.workspace-modes"] = function()
+  return { default_mode = function() return chosen end, apply = function() applied = applied + 1 end }
+end
+local function load()
+  package.loaded["default.hypr.narrow"] = nil
+  dofile(os.getenv("ROOT") .. "/default/hypr/narrow.lua")
+end
+
+load()
+assert(#defaults == 0, "a 1920x1080 laptop at 2x is not a phone")
+
+-- A monitor turned a quarter is as wide as the panel is tall: it arrives
+-- narrow, and the workspaces turn compact, once.
+monitors[#monitors + 1] = { name = "PHONE", width = 2560, height = 1080, scale = 2, transform = 1 }
+handlers["monitor.added"]()
+handlers["monitor.layout_changed"]()
+assert(#defaults == 1 and defaults[1] == "compact" and applied == 1, "a phone-sized monitor did not make the default compact, once")
+
+-- A default chosen under Appearance > Workspace Layout wins on a phone too.
+chosen, defaults = "dwindle", {}
+load()
+assert(#defaults == 0, "a chosen default was replaced by compact")
+LUA
+pass "a phone-sized monitor makes workspaces compact unless a default was chosen"
