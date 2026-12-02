@@ -39,7 +39,7 @@ Item {
           return false
         }
 
-        visible: GestureModel.isNarrow(screen ? screen.width : 0) && !fullscreen
+        visible: Util.isNarrowWidth(screen ? screen.width : 0) && !fullscreen
         color: Color.background
 
         WlrLayershell.namespace: "omarchy-gesture-bar"

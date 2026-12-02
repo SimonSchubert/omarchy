@@ -18,6 +18,16 @@ QtObject {
     return true
   }
 
+  // A screen under 600 logical pixels wide is a phone's, where Android stops
+  // calling a screen a tablet (sw600dp). Its width alone, so a laptop at a
+  // high scale (1920x1080 at 2x is 960x540) is not one. The status bar, the
+  // gesture bar and the dock's app grid change shape on one; Hyprland's side
+  // is default/hypr/narrow.lua.
+  function isNarrowWidth(width) {
+    var w = Number(width)
+    return isFinite(w) && w > 0 && w < 600
+  }
+
   function clamp(value, min, max) {
     var n = Number(value)
     if (!isFinite(n)) return min

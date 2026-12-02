@@ -17,6 +17,7 @@
 
 local workspace_modes = require("default.hypr.workspace-modes")
 
+-- The shell's Util.isNarrowWidth, kept in step.
 local NARROW_WIDTH = 600
 
 -- The width the monitor shows in logical pixels. Width and height are the

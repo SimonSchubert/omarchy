@@ -808,17 +808,13 @@ Item {
     return Math.max(base, BarModel.notchFloor(root.displayCutouts, root.position, screen.name, screen.width, screen.height, screen.devicePixelRatio, root.panelModeFor(screen), Style.bar.notchHeight))
   }
 
-  // A phone-sized screen: under 600 logical pixels wide, where Android stops
-  // calling a screen a tablet (sw600dp). Its width alone, so a landscape
-  // laptop at a high scale (1920x1080 at 2x is 960x540) keeps its desktop
-  // bar, and so does a phone turned sideways, which has the room for it. A
-  // top or bottom bar there is a phone status bar: taller, and showing what a
-  // phone's does (compactSections). Side bars stay as they are.
-  readonly property int compactMaxWidth: 600
+  // A phone-sized screen (Util.isNarrowWidth): a top or bottom bar there is
+  // a phone status bar, taller and showing what a phone's does
+  // (compactSections). Side bars stay as they are.
   // How much larger a compact bar draws its widgets.
   readonly property real compactScale: 1.2
   function compactScreen(screen) {
-    return !root.vertical && !!screen && screen.width > 0 && screen.width < root.compactMaxWidth
+    return !root.vertical && !!screen && Util.isNarrowWidth(screen.width)
   }
 
   // What a phone status bar shows, by widget id: the time with the states
