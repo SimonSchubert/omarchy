@@ -675,6 +675,25 @@ function compactSections(sections, entries, startIds, endIds) {
   return { left: pick(startIds || []), centerBegin: [], center: [], centerEnd: [], right: pick(endIds || []), tray: sections && Array.isArray(sections.tray) ? sections.tray : [] }
 }
 
+// The rest of the layout, for a phone status bar's quick settings: the keys
+// of its widgets in layout order, the tray's drawer last, leaving out those
+// the bar shows (shownKeys) and widgets by id that have no place there
+// (skipIds), any copy of them included.
+function compactShadeKeys(sections, entries, shownKeys, skipIds) {
+  var out = []
+  var regions = ["left", "centerBegin", "center", "centerEnd", "right", "tray"]
+  for (var r = 0; r < regions.length; r++) {
+    var keys = sections && Array.isArray(sections[regions[r]]) ? sections[regions[r]] : []
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i]
+      if (out.indexOf(key) !== -1 || (shownKeys || []).indexOf(key) !== -1) continue
+      if ((skipIds || []).indexOf(entryId(entries ? entries[key] : null)) !== -1) continue
+      out.push(key)
+    }
+  }
+  return out
+}
+
 // Only a real fullscreen window covering the output takes the bar's clicks.
 // Scrolling keeps fullscreen flags on columns outside the viewport.
 function fullscreenOn(toplevels, workspaceId, hasFullscreen, specialWorkspaceName, screen) {
@@ -700,6 +719,7 @@ if (typeof module !== "undefined") {
   module.exports = {
     barSizeFor: barSizeFor,
     compactSections: compactSections,
+    compactShadeKeys: compactShadeKeys,
     fullscreenOn: fullscreenOn,
     centerBesideRight: centerBesideRight,
     cutoutPending: cutoutPending,

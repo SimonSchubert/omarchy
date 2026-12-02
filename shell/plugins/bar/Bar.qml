@@ -685,6 +685,9 @@ Item {
   }
 
   function beginBarMove(window) {
+    // A phone's status bar stays at the top: a drag on it pulls the quick
+    // settings down instead.
+    if (window && window.compact) return
     barMoveWindow = window
     barMoveScreen = window ? window.screen : null
     barMoveCandidate = position
@@ -825,6 +828,16 @@ Item {
   readonly property var compactLeftIds: ["omarchy.clock", "omarchy.indicators"]
   readonly property var compactRightIds: ["omarchy.bluetooth", "omarchy.network", "omarchy.power"]
   readonly property var compactSections: BarModel.compactSections(layoutWidgets.sections, layoutWidgets.entries, compactLeftIds, compactRightIds)
+  // The rest of the layout goes in the quick settings pulled down from it
+  // (QuickSettings.qml), but for what has its own place on a phone: the menu
+  // behind the quick settings' Setup and System buttons, the workspaces
+  // behind the gesture bar, and the clock and indicators already shown. The
+  // tray waits for a phone's take on it.
+  readonly property var compactShadeSkipIds: ["omarchy.menu", "omarchy.workspaces", "omarchy.clock", "omarchy.indicators", "omarchy.tray", "omarchy.spacer", "omarchy.active-window"]
+  readonly property var compactShadeKeys: {
+    var shown = compactSections.left.concat(compactSections.right)
+    return BarModel.compactShadeKeys(layoutWidgets.sections, layoutWidgets.entries, shown, compactShadeSkipIds)
+  }
 
   function sectionsFor(window) {
     return window && window.compact ? compactSections : layoutWidgets.sections
@@ -906,11 +919,15 @@ Item {
   // sections taken as one. Scoped to a single bar surface so tabbing walks the
   // bar the open panel belongs to instead of hopping the panel to another
   // monitor's copy of the same widget.
+  // The quick settings' widgets (region "shade") are walked in their tiles'
+  // order.
   function panelNavigationSlots(region, window) {
     var regions = BarModel.navigationRegions(region)
     var slots = []
     for (var r = 0; r < regions.length; r++) {
-      var entries = layoutEntries(regions[r])
+      var entries = regions[r] === "shade"
+        ? compactShadeKeys.map(function(key) { return layoutWidgets.entries[key] })
+        : layoutEntries(regions[r])
       for (var i = 0; i < entries.length; i++) {
         var id = entryId(entries[i])
         for (var j = 0; j < moduleSlots.length; j++) {
@@ -2325,6 +2342,66 @@ Item {
           transformOrigin: Item.Left
         }
 
+        // A phone status bar pulls its quick settings down with the finger,
+        // from anywhere on it. It only watches (a passive grab), so the
+        // widgets under it still take taps; one let go of off the bar, as a
+        // pull is, does not click.
+        Item {
+          anchors.fill: parent
+          z: 20
+          visible: barWindow.compact
+
+          PointHandler {
+            id: shadePull
+
+            property real lastY: 0
+            property real lastMoveTime: 0
+            property bool pulling: false
+            readonly property real slop: Style.space(8)
+
+            onActiveChanged: {
+              if (active) {
+                lastY = point.scenePressPosition.y
+                pulling = false
+              } else if (pulling) {
+                pulling = false
+                // Qt's speed of the point, from the events' own timestamps;
+                // it keeps the speed a finger last moved at, so one that
+                // rested before lifting counts as still.
+                quickSettings.item.release(Date.now() - lastMoveTime > 100 ? 0 : point.velocity.y)
+              }
+            }
+            onTranslationChanged: {
+              if (!active) return
+              var y = point.scenePosition.y
+              // A release repeats the last position; it is no move.
+              if (y === lastY) return
+              lastY = y
+              lastMoveTime = Date.now()
+              var down = y - point.scenePressPosition.y - slop
+              if (!pulling && (down <= 0 || down < Math.abs(point.scenePosition.x - point.scenePressPosition.x))) return
+              pulling = true
+              quickSettings.item.pull(Math.max(0, down))
+            }
+          }
+        }
+
+        Loader {
+          id: quickSettings
+          active: barWindow.compact
+
+          sourceComponent: QuickSettings {
+            bar: root
+            screen: barWindow.screen
+
+            ShadeWidgets {
+              keys: root.compactShadeKeys
+              pool: horizontalPool
+              window: barWindow
+            }
+          }
+        }
+
         RightModules {
           window: barWindow
           pool: horizontalPool
@@ -2982,6 +3059,101 @@ Item {
             pool: moduleListRoot.pool
             window: moduleListRoot.window
           }
+        }
+      }
+    }
+  }
+
+  // The widgets a phone status bar has no room for (compactShadeKeys), as
+  // tiles in its quick settings: each the widget itself, in its own slot, so
+  // a tap anywhere on the tile does what a click on it does on the bar, and
+  // its name. A widget that hides itself, as the camera's while no camera is
+  // on, leaves no gap: the tiles are laid out by hand, since a hidden tile
+  // would hide the widget whose showing it waits on.
+  component ShadeWidgets: Item {
+    id: shadeWidgets
+
+    property var keys: []
+    property var pool: null
+    property var window: null
+    readonly property int columns: 4
+    readonly property int spacing: Style.spacing.sm
+    readonly property real tileWidth: Math.floor((width - spacing * (columns - 1)) / columns)
+    readonly property real tileHeight: Style.space(72)
+    property int shownCount: 0
+
+    function layout() {
+      var n = 0
+      for (var i = 0; i < tiles.count; i++) {
+        var tile = tiles.itemAt(i)
+        if (!tile) continue
+        tile.x = (n % columns) * (tileWidth + spacing)
+        tile.y = Math.floor(n / columns) * (tileHeight + spacing)
+        if (tile.shows) n++
+      }
+      shownCount = n
+    }
+
+    width: parent ? parent.width : 0
+    height: shownCount > 0 ? Math.ceil(shownCount / columns) * (tileHeight + spacing) - spacing : 0
+    onTileWidthChanged: layout()
+
+    Repeater {
+      id: tiles
+
+      model: shadeWidgets.pool && shadeWidgets.window ? shadeWidgets.keys : []
+      onCountChanged: Qt.callLater(shadeWidgets.layout)
+
+      delegate: Item {
+        id: tile
+
+        required property string modelData
+        readonly property bool shows: slot.widgetWidth > 0 && slot.widgetHeight > 0
+        readonly property var metadata: slot.moduleName ? root.barWidgetRegistry.metadataFor(root.canonicalWidgetId(slot.moduleName)) : null
+
+        width: shadeWidgets.tileWidth
+        height: shadeWidgets.tileHeight
+        opacity: shows ? 1 : 0
+        enabled: shows
+        onShowsChanged: Qt.callLater(shadeWidgets.layout)
+
+        Rectangle {
+          anchors.fill: parent
+          radius: Style.cornerRadius
+          color: tileTap.pressed ? Style.pressedFillFor(Commons.Color.popups.text, Commons.Color.accent) : Util.alpha(Commons.Color.popups.text, 0.06)
+        }
+
+        MouseArea {
+          id: tileTap
+          anchors.fill: parent
+          onClicked: root.pressModuleClickTarget(slot, Qt.LeftButton, slot.width / 2, slot.height / 2)
+        }
+
+        ModuleSlot {
+          id: slot
+          widgetKey: tile.modelData
+          region: "shade"
+          pool: shadeWidgets.pool
+          window: shadeWidgets.window
+          anchors.horizontalCenter: parent.horizontalCenter
+          y: Style.space(10)
+          // As large as on the status bar, or as fits the tile.
+          scale: Math.min(root.compactScale, (tile.width - Style.space(8)) / Math.max(1, width))
+          transformOrigin: Item.Top
+        }
+
+        Text {
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          anchors.margins: Style.spacing.xs
+          horizontalAlignment: Text.AlignHCenter
+          textFormat: Text.PlainText
+          text: tile.metadata && tile.metadata.displayName ? tile.metadata.displayName : slot.moduleName
+          color: Commons.Color.popups.text
+          elide: Text.ElideRight
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
         }
       }
     }

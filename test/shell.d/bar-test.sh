@@ -46,6 +46,10 @@ assertDeepEqual(
   bar.compactSections(compactLayout, compactEntries, ['omarchy.clock', 'omarchy.indicators'], ['omarchy.bluetooth', 'omarchy.network', 'omarchy.power']),
   { left: ['clock#4', 'ind#3'], centerBegin: [], center: [], centerEnd: [], right: ['net#7', 'power#9'], tray: ['bt#10'] },
   'a compact bar shows the first clock and the indicators at its start, network and power at its end, and nothing the layout lacks or only the tray drawer holds')
+assertDeepEqual(
+  bar.compactShadeKeys(compactLayout, compactEntries, ['clock#4', 'ind#3', 'net#7', 'power#9'], ['omarchy.menu', 'omarchy.workspaces', 'omarchy.clock', 'omarchy.tray']),
+  ['weather#5', 'bt#10'],
+  "a compact bar's quick settings hold the rest of the layout, the tray drawer's last, without what the bar shows or another copy of a widget left out")
 
 // The bar drops its input under a real fullscreen window on its workspace, so
 // the window gets the clicks along the edge; a maximized one keeps the bar.
