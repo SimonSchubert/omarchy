@@ -207,6 +207,7 @@ PanelWindow {
   readonly property real anchorH: anchorItem ? anchorItem.height : 0
   readonly property real screenW: screen ? screen.width : 0
   readonly property real screenH: screen ? screen.height : 0
+  readonly property bool narrowScreen: screenW > 0 && Util.isNarrowWidth(screenW)
   readonly property real availableCardWidth: screenW > 0
     ? Math.max(120, screenW - ((barPos === "left" || barPos === "right") ? barThickness + gap + margin : margin * 2))
     : 0
@@ -219,6 +220,7 @@ PanelWindow {
     var desired = Math.max(1, Number(width) || 1)
     var maxWidth = root.availableCardWidth > 0 ? root.availableCardWidth : desired
     if (cap !== undefined && Number(cap) > 0) maxWidth = Math.min(maxWidth, Number(cap))
+    if (root.narrowScreen && root.availableCardWidth > 0) return Math.round(maxWidth)
     return Math.round(Math.min(desired, maxWidth))
   }
 
@@ -257,7 +259,7 @@ PanelWindow {
   readonly property point cardOrigin: {
     if (!anchorItem || !bar) return Qt.point(margin, margin)
     var x = 0, y = 0
-    if (centerOnBar && (barPos === "top" || barPos === "bottom")) {
+    if ((centerOnBar || narrowScreen) && (barPos === "top" || barPos === "bottom")) {
       x = screenW / 2 - contentWidth / 2
       y = barPos === "bottom" ? screenH - barThickness - drawnHeight - gap : barThickness + gap
     } else if (centerOnBar) {

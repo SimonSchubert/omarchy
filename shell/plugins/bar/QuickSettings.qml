@@ -170,6 +170,20 @@ Item {
     root.close()
   }
 
+  // Opening a KeyboardPanel from Quick Settings (a long-pressed switch or a
+  // ShadeWidgets tile) replaces the shade so two overlay surfaces do not stack.
+  // PopupCard (xdg-popup, identified by triggerMode) needs its parent surface
+  // to stay mapped while open, so leave the shade up for those.
+  Connections {
+    target: root.bar
+    function onActivePopoutChanged() {
+      var popout = root.bar ? root.bar.activePopout : null
+      if (!popout || !root.opened) return
+      if ("triggerMode" in popout) return
+      root.finishClose()
+    }
+  }
+
   SystemClock {
     id: clock
     precision: SystemClock.Minutes
@@ -300,7 +314,7 @@ Item {
                 label: Commons.I18n.t("quickSettings.wifi")
                 on: Networking.wifiEnabled
                 onToggled: root.networkWidget.toggleNetwork()
-                onHeld: root.networkWidget.open()
+                onHeld: { root.finishClose(); root.networkWidget.open() }
               }
               SwitchTile {
                 visible: !!root.cellularWidget && root.cellularWidget.hasModem === true
@@ -308,7 +322,7 @@ Item {
                 label: root.cellularWidget && root.cellularWidget.operatorName ? root.cellularWidget.operatorName : Commons.I18n.t("quickSettings.mobileData")
                 on: !!root.cellularWidget && root.cellularWidget.dataEnabled === true
                 onToggled: if (typeof root.cellularWidget.toggleData === "function") root.cellularWidget.toggleData()
-                onHeld: if (typeof root.cellularWidget.open === "function") root.cellularWidget.open()
+                onHeld: { root.finishClose(); if (typeof root.cellularWidget.open === "function") root.cellularWidget.open() }
               }
               SwitchTile {
                 readonly property var adapter: root.bluetoothWidget ? root.bluetoothWidget.adapter : null
@@ -317,7 +331,7 @@ Item {
                 label: Commons.I18n.t("bluetooth.title")
                 on: !!adapter && adapter.enabled
                 onToggled: root.bluetoothWidget.toggleBluetooth()
-                onHeld: root.bluetoothWidget.open()
+                onHeld: { root.finishClose(); root.bluetoothWidget.open() }
               }
               SwitchTile {
                 visible: !!root.notificationService
