@@ -58,6 +58,7 @@ Item {
   readonly property var notificationService: shell ? shell.firstPartyServiceFor("omarchy.notifications") : null
   readonly property var nightlightService: shell ? shell.firstPartyServiceFor("omarchy.nightlight") : null
   readonly property var idleService: shell ? shell.firstPartyServiceFor("omarchy.idle") : null
+  readonly property var oskService: shell ? shell.firstPartyServiceFor("omarchy.osk") : null
 
   readonly property int pad: Style.space(16)
   readonly property int gap: Style.spacing.sm
@@ -338,6 +339,16 @@ Item {
                 label: Commons.I18n.t("bar.stayAwake")
                 on: !!root.idleService && root.idleService.stayAwake
                 onToggled: root.idleService.setIdleEnabled(on)
+              }
+              SwitchTile {
+                visible: !!root.oskService && (root.oskService.touchAvailable === true || root.oskService.mode !== "auto")
+                glyph: "󰌌"
+                label: root.oskService && root.oskService.mode === "auto"
+                  ? Commons.I18n.t("quickSettings.keyboardAuto")
+                  : Commons.I18n.t("quickSettings.keyboard")
+                on: !!root.oskService && root.oskService.enabled === true
+                onToggled: root.oskService.toggle()
+                onHeld: root.oskService.resetAuto()
               }
               SwitchTile {
                 visible: root.layoutNames[root.layoutMode] !== undefined
