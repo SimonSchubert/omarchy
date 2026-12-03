@@ -43,9 +43,19 @@ const compactEntries = {
   'net#7': { id: 'omarchy.network' }, 'clock#8': { id: 'omarchy.clock' }, 'power#9': { id: 'omarchy.power' }, 'bt#10': { id: 'omarchy.bluetooth' }
 }
 assertDeepEqual(
-  bar.compactSections(compactLayout, compactEntries, ['omarchy.clock', 'omarchy.indicators'], ['omarchy.bluetooth', 'omarchy.network', 'omarchy.power']),
+  bar.compactSections(compactLayout, compactEntries, ['omarchy.clock', 'omarchy.indicators'], ['omarchy.bluetooth', 'omarchy.cellular', 'omarchy.network', 'omarchy.power']),
   { left: ['clock#4', 'ind#3'], centerBegin: [], center: [], centerEnd: [], right: ['net#7', 'power#9'], tray: ['bt#10'] },
   'a compact bar shows the first clock and the indicators at its start, network and power at its end, and nothing the layout lacks or only the tray drawer holds')
+const phoneLayout = Object.assign({}, compactLayout, { right: ['tray#6', 'cell#11', 'net#7', 'clock#8', 'power#9'] })
+const phoneEntries = Object.assign({}, compactEntries, { 'cell#11': { id: 'omarchy.cellular' } })
+assertDeepEqual(
+  bar.compactSections(phoneLayout, phoneEntries, ['omarchy.clock', 'omarchy.indicators'], ['omarchy.bluetooth', 'omarchy.cellular', 'omarchy.network', 'omarchy.power']),
+  { left: ['clock#4', 'ind#3'], centerBegin: [], center: [], centerEnd: [], right: ['cell#11', 'net#7', 'power#9'], tray: ['bt#10'] },
+  'a compact bar surfaces an optional cellular widget beside network and power when installed')
+assertDeepEqual(
+  bar.compactShadeKeys(phoneLayout, phoneEntries, ['clock#4', 'ind#3', 'cell#11', 'net#7', 'power#9'], ['omarchy.menu', 'omarchy.workspaces', 'omarchy.clock', 'omarchy.tray']),
+  ['weather#5', 'bt#10'],
+  'an optional cellular widget shown on the compact bar is not duplicated in quick settings')
 assertDeepEqual(
   bar.compactShadeKeys(compactLayout, compactEntries, ['clock#4', 'ind#3', 'net#7', 'power#9'], ['omarchy.menu', 'omarchy.workspaces', 'omarchy.clock', 'omarchy.tray']),
   ['weather#5', 'bt#10'],

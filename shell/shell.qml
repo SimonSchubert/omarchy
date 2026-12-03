@@ -492,7 +492,7 @@ ShellRoot {
 
   function pluginFirstPartyServiceFor(cacheKey, pluginId, requestedId) {
     var id = String(requestedId || "")
-    var allowed = ["omarchy.idle", "omarchy.media", "omarchy.nightlight", "omarchy.notifications", "omarchy.remote-session"]
+    var allowed = ["omarchy.idle", "omarchy.media", "omarchy.nightlight", "omarchy.notifications", "omarchy.osk", "omarchy.remote-session"]
     if (allowed.indexOf(id) === -1) return null
     var proxyKey = cacheKey + "::" + id
     if (_pluginFirstPartyServiceApis[proxyKey]) return _pluginFirstPartyServiceApis[proxyKey]
@@ -514,6 +514,18 @@ ShellRoot {
       _setDoNotDisturb: function(value) {
         var target = service()
         if (target && typeof target.setDoNotDisturb === "function") target.setDoNotDisturb(value)
+      },
+      _setOskMode: function(nextMode) {
+        var target = service()
+        if (target && typeof target.setMode === "function") target.setMode(nextMode)
+      },
+      _toggleOsk: function() {
+        var target = service()
+        if (target && typeof target.toggle === "function") target.toggle()
+      },
+      _resetOskAuto: function() {
+        var target = service()
+        if (target && typeof target.resetAuto === "function") target.resetAuto()
       },
       _runAction: function(action, showFeedback, targetKey) {
         var target = service()
@@ -560,6 +572,18 @@ ShellRoot {
     api.peers = Qt.binding(function() {
       var target = service()
       return target && Array.isArray(target.peers) ? target.peers : []
+    })
+    api.touchAvailable = Qt.binding(function() {
+      var target = service()
+      return target ? target.touchAvailable === true : false
+    })
+    api.physicalKeyboardConnected = Qt.binding(function() {
+      var target = service()
+      return target ? target.physicalKeyboardConnected === true : false
+    })
+    api.mode = Qt.binding(function() {
+      var target = service()
+      return target && typeof target.mode === "string" ? target.mode : "auto"
     })
     var next = ({})
     for (var existing in _pluginFirstPartyServiceApis) next[existing] = _pluginFirstPartyServiceApis[existing]
@@ -636,7 +660,7 @@ ShellRoot {
     // property, even though the resulting proxy is otherwise acyclic.
     var firstPartyServices = ({})
     if (barCapabilities) {
-      var serviceIds = ["omarchy.idle", "omarchy.media", "omarchy.nightlight", "omarchy.notifications", "omarchy.remote-session"]
+      var serviceIds = ["omarchy.idle", "omarchy.media", "omarchy.nightlight", "omarchy.notifications", "omarchy.osk", "omarchy.remote-session"]
       for (var i = 0; i < serviceIds.length; i++) {
         var serviceId = serviceIds[i]
         firstPartyServices[serviceId] = shell.pluginFirstPartyServiceFor(cacheKey, key, serviceId)

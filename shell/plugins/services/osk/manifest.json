@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "omarchy.osk",
+  "name": "On-Screen Keyboard",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Tracks touch input and physical keyboards to decide when an on-screen keyboard should activate.",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}

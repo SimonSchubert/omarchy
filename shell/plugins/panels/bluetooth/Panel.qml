@@ -910,7 +910,7 @@ Panel {
 
     readonly property bool rowSelected: root.cursorActive && root.focusSection === sectionName && root.selectedIndex === rowIndex
     readonly property bool forgetAvailable: (sectionName === "known" || sectionName === "connected") && !isDiscovered
-    readonly property bool showForgetButton: forgetAvailable && (rowMouse.containsMouse || rowSelected)
+    readonly property bool showForgetButton: forgetAvailable && (panel.narrowScreen || rowMouse.containsMouse || rowSelected)
 
     hasCursor: rowSelected && !root.actionFocused
     current: isConnected

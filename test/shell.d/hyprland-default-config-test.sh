@@ -347,7 +347,7 @@ assert(typing == false, "a user's own disable_while_typing = false should surviv
 LUA
 pass "touchpad stays live while typing only while a game has focus"
 
-lua - <<'LUA' || fail "a phone-sized monitor makes workspaces compact unless a default was chosen"
+lua - <<'LUA' || fail "a phone-sized monitor makes workspaces compact unless docked or a default was chosen"
 local defaults, applied, handlers = {}, 0, {}
 local chosen = nil
 local monitors = { { name = "LAPTOP", width = 1920, height = 1080, scale = 2, transform = 0 } }
@@ -372,16 +372,30 @@ end
 load()
 assert(#defaults == 0, "a 1920x1080 laptop at 2x is not a phone")
 
--- A monitor turned a quarter is as wide as the panel is tall: it arrives
--- narrow, and the workspaces turn compact, once.
+-- Docking a narrow monitor alongside a wide desktop monitor keeps desktop layout.
 monitors[#monitors + 1] = { name = "PHONE", width = 2560, height = 1080, scale = 2, transform = 1 }
 handlers["monitor.added"]()
+assert(#defaults == 0, "a wide desktop monitor should not be forced into compact when paired with a narrow display")
+
+-- Removing the wide monitor leaves only the phone panel: compact activates once.
+table.remove(monitors, 1)
+handlers["monitor.removed"]()
 handlers["monitor.layout_changed"]()
-assert(#defaults == 1 and defaults[1] == "compact" and applied == 1, "a phone-sized monitor did not make the default compact, once")
+assert(#defaults == 1 and defaults[1] == "compact" and applied == 1, "an undocked phone did not make the default compact, once")
+
+-- Plugging an external monitor back in restores dwindle; unplugging returns to compact.
+monitors[#monitors + 1] = { name = "EXT", width = 1920, height = 1080, scale = 1, transform = 0 }
+handlers["monitor.added"]()
+assert(#defaults == 2 and defaults[2] == "dwindle" and applied == 2, "docking into a wide monitor did not release auto-compact")
+table.remove(monitors, 2)
+handlers["monitor.removed"]()
+assert(#defaults == 3 and defaults[3] == "compact" and applied == 3, "undocking did not restore auto-compact")
 
 -- A default chosen under Appearance > Workspace Layout wins on a phone too.
-chosen, defaults = "dwindle", {}
+chosen, defaults = "scrolling", {}
+handlers["monitor.layout_changed"]()
+assert(#defaults == 0, "an explicit user default was replaced by auto-compact")
 load()
-assert(#defaults == 0, "a chosen default was replaced by compact")
+assert(#defaults == 0, "a saved default was replaced on reload")
 LUA
-pass "a phone-sized monitor makes workspaces compact unless a default was chosen"
+pass "a phone-sized monitor makes workspaces compact unless docked or a default was chosen"

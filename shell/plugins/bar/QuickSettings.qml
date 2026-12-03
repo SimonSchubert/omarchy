@@ -50,6 +50,7 @@ Item {
   // What the switches and sliders work through, found as the sheet opens:
   // the widgets are made and remade with the bar.
   property var networkWidget: null
+  property var cellularWidget: null
   property var bluetoothWidget: null
   property var monitorWidget: null
   property var audioWidget: null
@@ -57,6 +58,7 @@ Item {
   readonly property var notificationService: shell ? shell.firstPartyServiceFor("omarchy.notifications") : null
   readonly property var nightlightService: shell ? shell.firstPartyServiceFor("omarchy.nightlight") : null
   readonly property var idleService: shell ? shell.firstPartyServiceFor("omarchy.idle") : null
+  readonly property var oskService: shell ? shell.firstPartyServiceFor("omarchy.osk") : null
 
   readonly property int pad: Style.space(16)
   readonly property int gap: Style.spacing.sm
@@ -92,6 +94,7 @@ Item {
   function findWidgets() {
     if (!bar || typeof bar.findPanelWidget !== "function") return
     root.networkWidget = bar.findPanelWidget("omarchy.network")
+    root.cellularWidget = bar.findPanelWidget("omarchy.cellular")
     root.bluetoothWidget = bar.findPanelWidget("omarchy.bluetooth")
     root.monitorWidget = bar.findPanelWidget("omarchy.monitor")
     root.audioWidget = bar.findPanelWidget("omarchy.audio")
@@ -165,6 +168,20 @@ Item {
   function openMenu(route) {
     if (root.shell) root.shell.summon("omarchy.menu", JSON.stringify({ menu: route }))
     root.close()
+  }
+
+  // Opening a KeyboardPanel from Quick Settings (a long-pressed switch or a
+  // ShadeWidgets tile) replaces the shade so two overlay surfaces do not stack.
+  // PopupCard (xdg-popup, identified by triggerMode) needs its parent surface
+  // to stay mapped while open, so leave the shade up for those.
+  Connections {
+    target: root.bar
+    function onActivePopoutChanged() {
+      var popout = root.bar ? root.bar.activePopout : null
+      if (!popout || !root.opened) return
+      if ("triggerMode" in popout) return
+      root.finishClose()
+    }
   }
 
   SystemClock {
@@ -297,7 +314,15 @@ Item {
                 label: Commons.I18n.t("quickSettings.wifi")
                 on: Networking.wifiEnabled
                 onToggled: root.networkWidget.toggleNetwork()
-                onHeld: root.networkWidget.open()
+                onHeld: { root.finishClose(); root.networkWidget.open() }
+              }
+              SwitchTile {
+                visible: !!root.cellularWidget && root.cellularWidget.hasModem === true
+                glyph: root.cellularWidget && root.cellularWidget.glyph ? root.cellularWidget.glyph : "󰢾"
+                label: root.cellularWidget && root.cellularWidget.operatorName ? root.cellularWidget.operatorName : Commons.I18n.t("quickSettings.mobileData")
+                on: !!root.cellularWidget && root.cellularWidget.dataEnabled === true
+                onToggled: if (typeof root.cellularWidget.toggleData === "function") root.cellularWidget.toggleData()
+                onHeld: { root.finishClose(); if (typeof root.cellularWidget.open === "function") root.cellularWidget.open() }
               }
               SwitchTile {
                 readonly property var adapter: root.bluetoothWidget ? root.bluetoothWidget.adapter : null
@@ -306,7 +331,7 @@ Item {
                 label: Commons.I18n.t("bluetooth.title")
                 on: !!adapter && adapter.enabled
                 onToggled: root.bluetoothWidget.toggleBluetooth()
-                onHeld: root.bluetoothWidget.open()
+                onHeld: { root.finishClose(); root.bluetoothWidget.open() }
               }
               SwitchTile {
                 visible: !!root.notificationService
@@ -328,6 +353,16 @@ Item {
                 label: Commons.I18n.t("bar.stayAwake")
                 on: !!root.idleService && root.idleService.stayAwake
                 onToggled: root.idleService.setIdleEnabled(on)
+              }
+              SwitchTile {
+                visible: !!root.oskService && (root.oskService.touchAvailable === true || root.oskService.mode !== "auto")
+                glyph: "󰌌"
+                label: root.oskService && root.oskService.mode === "auto"
+                  ? Commons.I18n.t("quickSettings.keyboardAuto")
+                  : Commons.I18n.t("quickSettings.keyboard")
+                on: !!root.oskService && root.oskService.enabled === true
+                onToggled: root.oskService.toggle()
+                onHeld: root.oskService.resetAuto()
               }
               SwitchTile {
                 visible: root.layoutNames[root.layoutMode] !== undefined

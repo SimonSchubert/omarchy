@@ -13,10 +13,16 @@ QtObject {
   property var sourcePlayers: []
   property bool active: false
   property var peers: []
+  property bool touchAvailable: false
+  property bool physicalKeyboardConnected: false
+  property string mode: "auto"
 
   property var _setIdleEnabled: null
   property var _setNightlight: null
   property var _setDoNotDisturb: null
+  property var _setOskMode: null
+  property var _toggleOsk: null
+  property var _resetOskAuto: null
   property var _runAction: null
   property var _playerKey: null
   property var _selectPlayer: null
@@ -34,6 +40,18 @@ QtObject {
     if (serviceId === "omarchy.notifications" && _setDoNotDisturb) _setDoNotDisturb(!!value)
   }
 
+  function setMode(nextMode) {
+    if (serviceId === "omarchy.osk" && _setOskMode) _setOskMode(String(nextMode || "auto"))
+  }
+
+  function toggle() {
+    if (serviceId === "omarchy.osk" && _toggleOsk) _toggleOsk()
+  }
+
+  function resetAuto() {
+    if (serviceId === "omarchy.osk" && _resetOskAuto) _resetOskAuto()
+  }
+
   function runAction(action, showFeedback, playerId) {
     if (serviceId === "omarchy.media" && _runAction)
       _runAction(String(action || ""), !!showFeedback, String(playerId || ""))
@@ -48,6 +66,6 @@ QtObject {
   }
 
   function refresh() {
-    if (serviceId === "omarchy.remote-session" && _refresh) _refresh()
+    if ((serviceId === "omarchy.remote-session" || serviceId === "omarchy.osk") && _refresh) _refresh()
   }
 }

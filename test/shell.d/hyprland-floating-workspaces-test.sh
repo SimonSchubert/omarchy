@@ -227,8 +227,9 @@ local subscriptions = {}
 local plugin_loads = 0
 local titlebar_config = nil
 local buttons = {}
-local config = { ["decoration.shadow.enabled"] = false }
+local config = { ["decoration.shadow.enabled"] = false, ["general.gaps_in"] = 5, ["general.gaps_out"] = 10, ["general.border_size"] = 2 }
 local rules = {}
+local workspace_rules = {}
 local placed = {}
 local active = { id = 1 }
 local titlebars_installed = os.getenv("TITLEBARS_INSTALLED") == "1"
@@ -241,10 +242,10 @@ function window(address, workspace, options)
     address = address,
     floating = options.floating or false,
     fullscreen = options.fullscreen or 0,
-    pinned = false,
+    pinned = options.pinned or false,
     tags = options.tags or {},
     workspace = { id = workspace },
-    monitor = monitor,
+    monitor = options.monitor or monitor,
     at = options.at or { x = 0, y = 30 },
     size = options.size or { x = 2560, y = 1410 },
   }
@@ -270,8 +271,9 @@ io.open = function(path, mode)
 end
 
 hl = {
-  workspace_rule = function() end,
+  workspace_rule = function(rule) table.insert(workspace_rules, rule) end,
   window_rule = function(rule) table.insert(rules, rule) end,
+  animation = function() end,
   get_workspace_windows = function(selector)
     local found = {}
     for _, candidate in ipairs(all) do
@@ -372,6 +374,7 @@ function state()
     buttons = buttons,
     config = config,
     rules = rules,
+    workspace_rules = workspace_rules,
     placed = placed,
     subscriptions = subscriptions,
     active = active,
@@ -804,6 +807,29 @@ assert(bar and bar.bar_color == "rgb(223344)", "titlebars missed the theme with 
   fail "titlebars follow the theme when XDG_STATE_HOME points elsewhere"
 fi
 pass "titlebars follow the theme when XDG_STATE_HOME points elsewhere"
+
+# Leaving a compact default restores roomy workspace rules, and pinned floating
+# windows on a compact workspace stay pinned while clamped to the usable area.
+rm -f "$modes_dir"/*.lua
+printf 'o.workspace_mode({ default = "compact" })\n' >"$modes_dir/default.lua"
+if ! run_lua '
+local mon = { name = "DSI-1", width = 1224, height = 2700, scale = 3, x = 0, y = 0, transform = 0, reserved = { top = 34, bottom = 18 } }
+local pinned = window("0x1", 1, { floating = true, pinned = true, monitor = mon, size = { x = 770, y = 286 } })
+require("default.hypr.workspace-layouts")
+assert(pinned.floating == true, "a pinned window on a compact workspace was tiled")
+assert(pinned.size.x == 392 and pinned.size.y == 286, "an oversized pinned window was not clamped to usable width: " .. tostring(pinned.size.x))
+o.workspace_mode({ default = "dwindle" })
+local restored = false
+for _, rule in ipairs(state().workspace_rules) do
+  if rule.workspace == "r[1-2147483647]" and rule.layout == "dwindle" and rule.border_size == 2 then
+    restored = true
+  end
+end
+assert(restored, "leaving default=compact did not restore the roomy range rule")
+'; then
+  fail "compact mode clamps pinned windows and restores roomy rules when leaving compact default"
+fi
+pass "compact mode clamps pinned windows and restores roomy rules when leaving compact default"
 
 run_node_test <<'JS'
 const source = require('fs').readFileSync(path.join(root, 'shell/plugins/bar/widgets/Workspaces.qml'), 'utf8')

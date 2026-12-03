@@ -51,6 +51,7 @@ local open_rules = 0
 -- Workspaces that have been compact during this config load. Hyprland merges a
 -- workspace's rules, so leaving compact has to give the gaps back explicitly.
 local was_compact = {}
+local was_compact_default = false
 -- Window objects are read-only and taken before a pass changes anything, so
 -- the floating state this side has just set is kept here, by address.
 local floating_now = {}
@@ -174,17 +175,23 @@ local function anything_compact()
   return false
 end
 
--- A dialog keeps floating on a compact workspace, but no bigger than the
--- screen, and centred on it.
+-- A dialog (or pinned floating window) keeps floating on a compact workspace,
+-- but no bigger than the screen, and centred on it.
 local function fit_dialog(window)
   local monitor = window.monitor
-  if not monitor or not monitor.width then
+  if not monitor or not monitor.width or not window.size then
     return
   end
 
   local area = usable_area(monitor)
-  local width = math.min(window.size.x, area.width - DIALOG_MARGIN * 2)
-  local height = math.min(window.size.y, area.height - DIALOG_MARGIN * 2)
+  local max_w = area.width - DIALOG_MARGIN * 2
+  local max_h = area.height - DIALOG_MARGIN * 2
+  if max_w <= 0 or max_h <= 0 then
+    return
+  end
+
+  local width = math.min(window.size.x, max_w)
+  local height = math.min(window.size.y, max_h)
 
   if width ~= window.size.x or height ~= window.size.y then
     hl.dispatch(hl.dsp.window.resize({ x = width, y = height, relative = false, window = window }))
@@ -195,13 +202,14 @@ end
 -- On a compact workspace every window gets the whole screen, including apps
 -- that float on their own account (a calculator, btop, About): those are
 -- tiled and tagged, so they float again when they leave. Dialogs, pinned and
--- fullscreen windows are left floating.
+-- fullscreen windows are left floating, with non-fullscreen dialogs and pinned
+-- windows clamped to the monitor's usable area.
 local function compact_for_mode(window)
-  if not is_floating(window) or window.pinned or (window.fullscreen or 0) ~= 0 then
+  if not is_floating(window) or (window.fullscreen or 0) ~= 0 then
     return
   end
 
-  if o.has_tag(window, DIALOG_TAG) then
+  if window.pinned or o.has_tag(window, DIALOG_TAG) then
     fit_dialog(window)
     return
   end
@@ -338,9 +346,13 @@ local function sync_compact_rules()
   end
 
   if default_mode == "compact" then
+    was_compact_default = true
     for _, range in ipairs(compact_default_ranges()) do
       workspace_rule(string.format("r[%d-%d]", range[1], range[2]), COMPACT_RULE)
     end
+  elseif was_compact_default then
+    was_compact_default = false
+    workspace_rule(string.format("r[1-%d]", LAST_WORKSPACE), roomy_rule(tiled_default))
   end
 
   for id, mode in pairs(modes) do

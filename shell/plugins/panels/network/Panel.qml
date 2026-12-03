@@ -1793,13 +1793,14 @@ Panel {
           fontFamily: root.bar.fontFamily
         }
 
-        Row {
+        Grid {
           id: dnsRow
           width: parent.width
-          spacing: Style.space(6)
+          columns: width < Style.space(340) && root.dnsProviders.length > 3 ? 2 : Math.max(1, root.dnsProviders.length)
+          columnSpacing: Style.space(6)
+          rowSpacing: Style.space(6)
 
-          readonly property int count: root.dnsProviders.length
-          readonly property real cellWidth: (width - spacing * (count - 1)) / count
+          readonly property real cellWidth: (width - columnSpacing * (columns - 1)) / columns
 
           Repeater {
             model: root.dnsProviders

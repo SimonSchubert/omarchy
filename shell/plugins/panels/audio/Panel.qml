@@ -1292,7 +1292,7 @@ Panel {
           font.pixelSize: Style.font.body
           font.bold: streamRow.isActive
           elide: Text.ElideRight
-          width: parent.width - streamMuteIcon.width - streamPct.width - Style.space(16)
+          width: Math.max(0, parent.width - streamMuteIcon.width - streamPct.width - Style.space(16))
           anchors.verticalCenter: parent.verticalCenter
         }
 

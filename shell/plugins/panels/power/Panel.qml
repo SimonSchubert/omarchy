@@ -627,12 +627,16 @@ Panel {
           width: parent.width
           spacing: Style.space(8)
 
-          Row {
+          Grid {
+            id: statsGrid
             width: parent.width
-            spacing: Style.space(20)
+            columns: width < Style.space(340) ? 1 : 2
+            columnSpacing: Style.space(20)
+            rowSpacing: Style.spacing.labelGap
+            readonly property real colWidth: columns === 1 ? width : (width - columnSpacing) / 2
 
             Column {
-              width: (parent.width - parent.spacing) / 2
+              width: statsGrid.colWidth
               spacing: Style.spacing.labelGap
               InfoPair { label: Commons.I18n.t("power.batterySize"); value: root.reading(root.batteryInfo.size) }
               InfoPair {
@@ -643,7 +647,7 @@ Panel {
             }
 
             Column {
-              width: (parent.width - parent.spacing) / 2
+              width: statsGrid.colWidth
               spacing: Style.spacing.labelGap
               InfoPair {
                 label: root.chargeThresholdActive ? Commons.I18n.t("power.chargeLimit") : (root.discharging ? Commons.I18n.t("power.timeLeft") : Commons.I18n.t("power.timeToFull"))
@@ -1029,9 +1033,16 @@ Panel {
     width: parent.width
     spacing: Style.space(8)
 
-    InfoLabel { text: label }
-    Item { width: Math.max(0, parent.width - parent.children[0].implicitWidth - parent.children[2].implicitWidth - parent.spacing * 2); height: 1 }
-    InfoValue { text: value; color: valueColor }
+    InfoLabel {
+      text: label
+      elide: Text.ElideRight
+      width: Math.max(0, parent.width - infoValue.implicitWidth - parent.spacing)
+    }
+    InfoValue {
+      id: infoValue
+      text: value
+      color: valueColor
+    }
   }
 
   component InfoLabel: Text {
