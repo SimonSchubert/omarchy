@@ -7,10 +7,13 @@
 -- Only while no default was chosen under Appearance > Workspace Layout: one
 -- saved there, compact or not, applies as on any other screen. Loaded after
 -- the saved layouts (default/hypr/workspace-layouts.lua), and checked again
--- as a monitor arrives or turns narrow (the monitor rules applying as the
--- config loads). A monitor that turns wide later (rotated, rescaled) stays
--- compact until the next reload, since a workspace rule can't be taken back;
--- a phone's screen does not change size.
+-- as monitors are added, removed, rotated, or rescaled.
+--
+-- Global compact default applies only when every active monitor is narrow
+-- (an undocked phone). When a wide external monitor is attached (docked) or
+-- the display turns wide, an auto-applied compact default steps back to
+-- dwindle so desktop monitors are not trapped in phone mode; unplugging the
+-- external monitor restores compact automatically.
 --
 -- Turn it off with omarchy_narrow_compact = false in hyprland.lua, before
 -- Omarchy's defaults load.
@@ -19,6 +22,9 @@ local workspace_modes = require("default.hypr.workspace-modes")
 
 -- The shell's Util.isNarrowWidth, kept in step.
 local NARROW_WIDTH = 600
+
+local auto_compact = false
+local last_auto_mode = nil
 
 -- The width the monitor shows in logical pixels. Width and height are the
 -- panel's own, so a quarter turn (an odd transform) swaps them.
@@ -33,23 +39,40 @@ local function logical_width(monitor)
   return width / scale
 end
 
-local function any_narrow()
+local function all_narrow()
+  local narrow, wide = 0, 0
   for _, monitor in ipairs(hl.get_monitors()) do
     local width = logical_width(monitor)
-    if width and width < NARROW_WIDTH then
-      return true
+    if width then
+      if width < NARROW_WIDTH then
+        narrow = narrow + 1
+      else
+        wide = wide + 1
+      end
     end
   end
-  return false
+  return narrow > 0 and wide == 0
 end
 
 local function follow()
-  if workspace_modes.default_mode() or not any_narrow() then
+  local current = workspace_modes.default_mode()
+  if current ~= nil and current ~= last_auto_mode then
     return
   end
 
-  o.workspace_mode({ default = "compact" })
-  workspace_modes.apply()
+  if all_narrow() then
+    if not auto_compact then
+      auto_compact = true
+      last_auto_mode = "compact"
+      o.workspace_mode({ default = "compact" })
+      workspace_modes.apply()
+    end
+  elseif auto_compact then
+    auto_compact = false
+    last_auto_mode = "dwindle"
+    o.workspace_mode({ default = "dwindle" })
+    workspace_modes.apply()
+  end
 end
 
 follow()
@@ -57,4 +80,5 @@ follow()
 -- The event may carry the monitor before its mode is set, so it is read
 -- again from the monitor list.
 hl.on("monitor.added", follow)
+hl.on("monitor.removed", follow)
 hl.on("monitor.layout_changed", follow)

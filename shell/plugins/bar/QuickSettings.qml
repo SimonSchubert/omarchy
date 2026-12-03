@@ -50,6 +50,7 @@ Item {
   // What the switches and sliders work through, found as the sheet opens:
   // the widgets are made and remade with the bar.
   property var networkWidget: null
+  property var cellularWidget: null
   property var bluetoothWidget: null
   property var monitorWidget: null
   property var audioWidget: null
@@ -92,6 +93,7 @@ Item {
   function findWidgets() {
     if (!bar || typeof bar.findPanelWidget !== "function") return
     root.networkWidget = bar.findPanelWidget("omarchy.network")
+    root.cellularWidget = bar.findPanelWidget("omarchy.cellular")
     root.bluetoothWidget = bar.findPanelWidget("omarchy.bluetooth")
     root.monitorWidget = bar.findPanelWidget("omarchy.monitor")
     root.audioWidget = bar.findPanelWidget("omarchy.audio")
@@ -298,6 +300,14 @@ Item {
                 on: Networking.wifiEnabled
                 onToggled: root.networkWidget.toggleNetwork()
                 onHeld: root.networkWidget.open()
+              }
+              SwitchTile {
+                visible: !!root.cellularWidget && root.cellularWidget.hasModem === true
+                glyph: root.cellularWidget && root.cellularWidget.glyph ? root.cellularWidget.glyph : "󰢾"
+                label: root.cellularWidget && root.cellularWidget.operatorName ? root.cellularWidget.operatorName : Commons.I18n.t("quickSettings.mobileData")
+                on: !!root.cellularWidget && root.cellularWidget.dataEnabled === true
+                onToggled: if (typeof root.cellularWidget.toggleData === "function") root.cellularWidget.toggleData()
+                onHeld: if (typeof root.cellularWidget.open === "function") root.cellularWidget.open()
               }
               SwitchTile {
                 readonly property var adapter: root.bluetoothWidget ? root.bluetoothWidget.adapter : null

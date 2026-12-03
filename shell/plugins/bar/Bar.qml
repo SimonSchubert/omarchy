@@ -826,7 +826,7 @@ Item {
   // the layout has, so a widget the user removed stays gone; the rest of the
   // layout stays configured, and shows again on a larger screen.
   readonly property var compactLeftIds: ["omarchy.clock", "omarchy.indicators"]
-  readonly property var compactRightIds: ["omarchy.bluetooth", "omarchy.network", "omarchy.power"]
+  readonly property var compactRightIds: ["omarchy.bluetooth", "omarchy.cellular", "omarchy.network", "omarchy.power"]
   readonly property var compactSections: BarModel.compactSections(layoutWidgets.sections, layoutWidgets.entries, compactLeftIds, compactRightIds)
   // The rest of the layout goes in the quick settings pulled down from it
   // (QuickSettings.qml), but for what has its own place on a phone: the menu
