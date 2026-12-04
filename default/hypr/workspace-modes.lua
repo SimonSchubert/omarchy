@@ -33,6 +33,10 @@ local CASCADE_STEP = 36
 local CASCADE_SLOTS = 4
 local IN_PLACE_INSET = 10
 local LONE_SHARE = 0.8
+-- Compact: one window at a time, filling the screen (Hyprland's monocle layout).
+local COMPACT_TILED_TAG = "omarchy-compact-tiled"
+local DIALOG_TAG = "omarchy-dialog"
+local DIALOG_MARGIN = 8
 
 local M = {}
 
@@ -44,6 +48,23 @@ local floating_ready = false
 local set_up_floating
 local cascade = 0
 local open_rules = 0
+-- Workspaces that have been compact during this config load. Hyprland merges a
+-- workspace's rules, so leaving compact has to give the gaps back explicitly.
+local was_compact = {}
+-- Window objects are read-only and taken before a pass changes anything, so
+-- the floating state this side has just set is kept here, by address.
+local floating_now = {}
+-- The floating size each window had before compact tiled it, to give back.
+-- Lost on a config reload, when the floating mode's default size is used.
+local floating_size = {}
+
+local function is_floating(window)
+  local set = floating_now[window.address]
+  if set ~= nil then
+    return set
+  end
+  return window.floating
+end
 
 local function set_floating(window, floating)
   hl.dispatch(hl.dsp.window.float({ action = floating and "on" or "off", window = window }))
@@ -123,6 +144,224 @@ local function usable_area(monitor)
     width = width - (reserved.left or 0) - (reserved.right or 0),
     height = height - (reserved.top or 0) - (reserved.bottom or 0),
   }
+end
+
+-- The mode a workspace follows: its own, or the default.
+local function mode_of(id)
+  id = tonumber(id)
+  if not id or id < 1 then
+    return nil
+  end
+
+  return modes[tostring(id)] or default_mode
+end
+
+local function compact_workspace(id)
+  return mode_of(id) == "compact"
+end
+
+local function anything_compact()
+  if default_mode == "compact" then
+    return true
+  end
+
+  for _, mode in pairs(modes) do
+    if mode == "compact" then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- A dialog keeps floating on a compact workspace, but no bigger than the
+-- screen, and centred on it.
+local function fit_dialog(window)
+  local monitor = window.monitor
+  if not monitor or not monitor.width then
+    return
+  end
+
+  local area = usable_area(monitor)
+  local width = math.min(window.size.x, area.width - DIALOG_MARGIN * 2)
+  local height = math.min(window.size.y, area.height - DIALOG_MARGIN * 2)
+
+  if width ~= window.size.x or height ~= window.size.y then
+    hl.dispatch(hl.dsp.window.resize({ x = width, y = height, relative = false, window = window }))
+  end
+  hl.dispatch(hl.dsp.window.center({ window = window }))
+end
+
+-- On a compact workspace every window gets the whole screen, including apps
+-- that float on their own account (a calculator, btop, About): those are
+-- tiled and tagged, so they float again when they leave. Dialogs, pinned and
+-- fullscreen windows are left floating.
+local function compact_for_mode(window)
+  if not is_floating(window) or window.pinned or (window.fullscreen or 0) ~= 0 then
+    return
+  end
+
+  if o.has_tag(window, DIALOG_TAG) then
+    fit_dialog(window)
+    return
+  end
+
+  floating_size[window.address] = { x = window.size.x, y = window.size.y }
+  hl.dispatch(hl.dsp.window.tag({ tag = "+" .. COMPACT_TILED_TAG, window = window }))
+  set_floating(window, false)
+  floating_now[window.address] = false
+end
+
+-- Returns true when the window was floated back.
+local function release_compact(window)
+  if not o.has_tag(window, COMPACT_TILED_TAG) then
+    return false
+  end
+
+  hl.dispatch(hl.dsp.window.tag({ tag = "-" .. COMPACT_TILED_TAG, window = window }))
+  if not is_floating(window) then
+    set_floating(window, true)
+    local size = floating_size[window.address]
+    local area = window.monitor and window.monitor.width and usable_area(window.monitor)
+    if not size and area then
+      size = { x = math.min(1100, math.floor(area.width * 0.64)), y = math.min(760, math.floor(area.height * 0.68)) }
+    end
+    if size then
+      if area then
+        size = { x = math.min(size.x, area.width), y = math.min(size.y, area.height) }
+      end
+      hl.dispatch(hl.dsp.window.resize({ x = size.x, y = size.y, relative = false, window = window }))
+    end
+    hl.dispatch(hl.dsp.window.center({ window = window }))
+  end
+  floating_size[window.address] = nil
+  floating_now[window.address] = true
+  return true
+end
+
+local COMPACT_RULE = { layout = "monocle", gaps_in = 0, gaps_out = 0, border_size = 0 }
+
+local function roomy_rule(layout)
+  return {
+    layout = layout,
+    gaps_in = hl.get_config("general.gaps_in"),
+    gaps_out = hl.get_config("general.gaps_out"),
+    border_size = hl.get_config("general.border_size"),
+  }
+end
+
+local function workspace_rule(workspace, fields)
+  local rule = { workspace = workspace }
+  for key, value in pairs(fields) do
+    rule[key] = value
+  end
+  hl.workspace_rule(rule)
+end
+
+-- The workspaces a compact default covers: every one but those with a mode of
+-- their own that is not compact.
+local function compact_default_ranges()
+  local other = {}
+  for id, mode in pairs(modes) do
+    local n = tonumber(id)
+    if n and n >= 1 and mode ~= "compact" then
+      table.insert(other, n)
+    end
+  end
+  table.sort(other)
+
+  local ranges, from = {}, 1
+  for _, n in ipairs(other) do
+    if n > from then
+      table.insert(ranges, { from, n - 1 })
+    end
+    from = n + 1
+  end
+  table.insert(ranges, { from, LAST_WORKSPACE })
+  return ranges
+end
+
+local tiled_default = "dwindle"
+
+-- On a compact workspace each app gets a workspace of its own, the way a
+-- phone gives each app the screen: a window opening there goes to the first
+-- empty workspace of the monitor instead, and Hyprland drops a workspace once
+-- it is empty and left. Dialogs stay with the window that opened them.
+local COMPACT_OPEN_RULE = "omarchy-compact-open-"
+local compact_open_rules = 0
+
+local function compact_ranges()
+  if default_mode == "compact" then
+    return compact_default_ranges()
+  end
+
+  local ranges = {}
+  for id, mode in pairs(modes) do
+    local n = tonumber(id)
+    if n and n >= 1 and mode == "compact" then
+      table.insert(ranges, { n, n })
+    end
+  end
+  table.sort(ranges, function(a, b) return a[1] < b[1] end)
+  return ranges
+end
+
+local function sync_compact_open_rules()
+  local ranges = compact_ranges()
+
+  for i, range in ipairs(ranges) do
+    hl.window_rule({
+      name = COMPACT_OPEN_RULE .. i,
+      enabled = true,
+      match = { workspace = string.format("r[%d-%d]", range[1], range[2]), modal = false },
+      workspace = "emptym",
+    })
+  end
+
+  for i = #ranges + 1, compact_open_rules do
+    hl.window_rule({ name = COMPACT_OPEN_RULE .. i, enabled = false })
+  end
+
+  compact_open_rules = math.max(compact_open_rules, #ranges)
+end
+
+-- Dialogs are told apart by this tag, which a compact workspace leaves
+-- floating. Added once something is compact, so a session without it gets no
+-- rules of its own.
+local dialog_rule = false
+
+-- Range rules first, so a workspace's own rule, written after, wins.
+local function sync_compact_rules()
+  if anything_compact() and not dialog_rule then
+    dialog_rule = true
+    hl.window_rule({ match = { modal = true }, tag = "+" .. DIALOG_TAG })
+  end
+
+  if default_mode == "compact" then
+    for _, range in ipairs(compact_default_ranges()) do
+      workspace_rule(string.format("r[%d-%d]", range[1], range[2]), COMPACT_RULE)
+    end
+  end
+
+  for id, mode in pairs(modes) do
+    if mode == "compact" then
+      was_compact[id] = true
+      workspace_rule(id, COMPACT_RULE)
+    elseif was_compact[id] or default_mode == "compact" then
+      -- Floating keeps whatever tiled layout lies under it.
+      local layout = mode ~= "floating" and mode or tiled_default
+      workspace_rule(id, roomy_rule(layout))
+    end
+  end
+
+  sync_compact_open_rules()
+
+  -- Moving between apps with the gesture bar slides, as a phone does. Hyprland
+  -- animates every workspace alike, so this holds for all of them while any
+  -- workspace is compact, until the config reloads.
+  if anything_compact() then
+    hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "easeOutQuint", style = "slide" })
+  end
 end
 
 -- A workspace floated with windows on it keeps its arrangement: each window
@@ -216,6 +455,7 @@ local function tile_for_mode(window, mine)
 
   set_claimed(window, false)
   set_floating(window, false)
+  floating_now[window.address] = false
 end
 
 -- The floating workspaces as ranges of ids, for window rules to match.
@@ -321,6 +561,7 @@ local function sync_open_rules()
   open_rules = math.max(open_rules, #ranges)
 end
 
+
 -- Personal rules can follow saved workspace modes in hyprland.lua. Keep the
 -- exclusions current before their first window opens, including tag rules.
 o.floating_apps_changed = sync_open_rules
@@ -357,15 +598,25 @@ end
 local function arrange(windows, workspace)
   local floating = {}
   local mine = claimed()
+  floating_now = {}
 
   for _, window in ipairs(windows) do
     local id = tonumber(workspace and workspace.id or (window.workspace and window.workspace.id))
 
     if id and id >= 1 then
+      local compact = compact_workspace(id)
+      local released = not compact and release_compact(window)
+
       if floating_workspace(id) then
-        table.insert(floating, window)
+        -- Floating on its own account again, not the mode's to claim.
+        if not released then
+          table.insert(floating, window)
+        end
       else
         tile_for_mode(window, mine)
+        if compact then
+          compact_for_mode(window)
+        end
       end
     end
   end
@@ -414,9 +665,13 @@ function o.workspace_mode(spec)
   -- layout; a floating one is arranged once the saved modes have all loaded.
   if spec.default then
     default_mode = spec.default
-    if spec.default ~= "floating" then
+    if spec.default == "compact" then
+      hl.config({ general = { layout = "monocle" } })
+    elseif spec.default ~= "floating" then
+      tiled_default = spec.default
       hl.config({ general = { layout = spec.default } })
     end
+    sync_compact_rules()
     sync_open_rules()
     if anything_floats() then
       set_up_floating()
@@ -428,11 +683,13 @@ function o.workspace_mode(spec)
 
   -- Floating keeps whatever tiled layout the workspace had, so nothing has to be
   -- chosen for it on the way back out.
-  if spec.mode ~= "floating" then
+  modes[workspace] = spec.mode
+
+  if spec.mode == "compact" or was_compact[workspace] or default_mode == "compact" then
+    sync_compact_rules()
+  elseif spec.mode ~= "floating" then
     hl.workspace_rule({ workspace = workspace, layout = spec.mode })
   end
-
-  modes[workspace] = spec.mode
 
   if anything_floats() then
     set_up_floating()
@@ -573,12 +830,19 @@ end
 -- but not for the windows, so each one is brought in line with the modes as they
 -- now stand: moving the default away from floating has to give back what it
 -- floated, even though nothing names those workspaces any more.
+-- The default chosen for workspaces without a mode of their own, or nil when
+-- none was (default/hypr/narrow.lua picks compact on a phone then).
+function M.default_mode()
+  return default_mode
+end
+
 function M.apply()
   -- A default that no longer floats can leave no saved mode at all to start the
   -- watchers, while the windows it floated still carry its tags.
   local leftovers = #hl.get_windows({ tag = FLOATED_TAG }) > 0 or #hl.get_windows({ tag = WORKSPACE_TAG }) > 0
+    or #hl.get_windows({ tag = COMPACT_TILED_TAG }) > 0
 
-  if anything_floats() or leftovers then
+  if anything_floats() or anything_compact() or leftovers then
     watch()
   end
 

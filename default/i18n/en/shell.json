@@ -298,6 +298,7 @@
   "diskSpeedtest.write": "WRITE",
   "dock.keepInDock": "Keep in Dock",
   "dock.layout": "Layout",
+  "dock.layoutCompact": "Compact",
   "dock.layoutFloating": "Floating",
   "dock.layoutScrolling": "Scrolling",
   "dock.layoutTiling": "Tiling",
