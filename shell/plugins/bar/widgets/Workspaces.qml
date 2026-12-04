@@ -136,9 +136,7 @@ BarWidget {
   property bool modeStale: false
 
   function modeGlyph(mode) {
-    if (mode === "scrolling") return "󰝥"
-    if (mode === "floating") return "󰔶"
-    return "󱓻"
+    return (Util.workspaceLayout(mode) || Util.workspaceLayout("dwindle")).glyph
   }
 
   // A layout only changes through the layout commands, which ask for a refresh,

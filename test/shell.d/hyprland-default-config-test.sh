@@ -367,3 +367,78 @@ focus(other)
 assert(cursor_timeout == 5, "a user's own cursor timeout should survive leaving a game")
 LUA
 pass "touchpad stays live while typing and an idle cursor hides only while a game has focus"
+
+lua - <<'LUA' || fail "phone-sized monitors make workspaces compact unless a default was chosen or a wider one is attached"
+local defaults, applied, handlers, commands, timers = {}, 0, {}, {}, {}
+local chosen = nil
+local monitors = {}
+hl = {
+  get_monitors = function() return monitors end,
+  on = function(event, handler) handlers[event] = handler end,
+  exec_cmd = function(command) commands[#commands + 1] = command end,
+  timer = function(fn) timers[#timers + 1] = fn end,
+  animation = function() end,
+}
+o = {
+  workspace_mode = function(spec)
+    defaults[#defaults + 1] = spec.default
+    chosen = spec.default
+  end,
+}
+package.preload["default.hypr.workspace-modes"] = function()
+  return { default_mode = function() return chosen end, apply = function() applied = applied + 1 end }
+end
+local function load()
+  package.loaded["default.hypr.narrow"] = nil
+  dofile(os.getenv("ROOT") .. "/default/hypr/narrow.lua")
+end
+local laptop = { name = "LAPTOP", width = 1920, height = 1080, scale = 2, transform = 0 }
+-- Turned a quarter, a monitor is as wide as the panel is tall: 540 at 2x.
+local phone = { name = "PHONE", width = 2560, height = 1080, scale = 2, transform = 1 }
+
+monitors = { laptop }
+load()
+assert(#defaults == 0, "a 1920x1080 laptop at 2x is not a phone")
+
+-- A phone-sized monitor beside a wider one: workspaces span both, so they
+-- keep upstream's layouts.
+monitors = { laptop, phone }
+handlers["monitor.added"]()
+handlers["monitor.layout_changed"]()
+assert(#defaults == 0, "a wide monitor turned compact beside a phone-sized one")
+
+-- Only phone-sized monitors: compact, once.
+monitors = { phone }
+load()
+handlers["monitor.layout_changed"]()
+assert(#defaults == 1 and defaults[1] == "compact" and applied == 1, "a phone did not make the default compact, once")
+
+-- The phone itself turning wide (rotated) keeps it.
+phone.transform = 0
+handlers["monitor.layout_changed"]()
+assert(#commands == 0, "rotating the phone reloaded the config")
+phone.transform = 1
+
+-- A wider monitor plugged in reloads, once; reloaded with it attached, the
+-- default is left alone.
+monitors = { phone, laptop }
+handlers["monitor.added"]()
+handlers["monitor.layout_changed"]()
+assert(#commands == 1 and commands[1] == "hyprctl reload", "plugging in a wider monitor did not reload once")
+chosen, defaults = nil, {}
+load()
+assert(#defaults == 0, "reloaded with a wider monitor, the default turned compact")
+
+-- Unplugged again: compact, once the monitor list has caught up.
+monitors = { phone }
+handlers["monitor.removed"]()
+assert(#defaults == 0, "the removal was acted on before the monitor list caught up")
+timers[#timers]()
+assert(#defaults == 1 and defaults[1] == "compact", "unplugging the wider monitor did not make the default compact")
+
+-- A default chosen under Appearance > Workspace Layout wins on a phone too.
+chosen, defaults = "dwindle", {}
+load()
+assert(#defaults == 0, "a chosen default was replaced by compact")
+LUA
+pass "phone-sized monitors make workspaces compact unless a default was chosen or a wider one is attached"

@@ -18,6 +18,24 @@ QtObject {
     return true
   }
 
+  // The workspace layouts as omarchy-hyprland-workspace-layout-current names
+  // them, in Super + L's order, with the glyph the bar marks each with and its
+  // name in the current language.
+  readonly property var workspaceLayouts: [
+    { mode: "dwindle", glyph: "󱓻", name: I18n.t("dock.layoutTiling") },
+    { mode: "floating", glyph: "󰔶", name: I18n.t("dock.layoutFloating") },
+    { mode: "scrolling", glyph: "󰝥", name: I18n.t("dock.layoutScrolling") },
+    { mode: "compact", glyph: "󰄜", name: I18n.t("dock.layoutCompact") }
+  ]
+
+  // One of workspaceLayouts by mode, or null.
+  function workspaceLayout(mode) {
+    for (var i = 0; i < workspaceLayouts.length; i++) {
+      if (workspaceLayouts[i].mode === mode) return workspaceLayouts[i]
+    }
+    return null
+  }
+
   function clamp(value, min, max) {
     var n = Number(value)
     if (!isFinite(n)) return min

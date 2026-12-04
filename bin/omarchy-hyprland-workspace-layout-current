@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# omarchy:summary=Print the layout of a workspace: dwindle, floating, or scrolling
+# omarchy:summary=Print the layout of a workspace: dwindle, floating, scrolling, or compact
 # omarchy:args=[workspace-id]
 
 if [[ -n $1 ]]; then
@@ -25,4 +25,7 @@ if [[ $WORKSPACE_ID =~ ^[0-9]+$ ]] && (( WORKSPACE_ID >= 1 )); then
 fi
 
 MODE=${MODE:-$TILED_LAYOUT}
+# Compact tiles with Hyprland's monocle layout, which it reports for a
+# workspace that follows a compact default nothing saved (a phone's).
+[[ $MODE == monocle ]] && MODE=compact
 echo "${MODE:-dwindle}"

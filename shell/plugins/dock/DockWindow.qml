@@ -1017,18 +1017,18 @@ PanelWindow {
       }
 
       Repeater {
-        model: [["dwindle", Commons.I18n.t("dock.layoutTiling")], ["floating", Commons.I18n.t("dock.layoutFloating")], ["scrolling", Commons.I18n.t("dock.layoutScrolling")]]
+        model: Util.workspaceLayouts
 
         delegate: PopupMenuRow {
           required property var modelData
 
           visible: window.openSubmenu === "layout"
-          text: modelData[1]
+          text: modelData.name
           // The layout of the workspace being looked at, which picking one
           // switches along with the default.
-          checked: !!window.dock && (window.dock.modes[window.workspaceId] || "dwindle") === modelData[0]
+          checked: !!window.dock && (window.dock.modes[window.workspaceId] || "dwindle") === modelData.mode
           onTriggered: {
-            window.setLayout(modelData[0])
+            window.setLayout(modelData.mode)
             window.closeMenu()
           }
         }

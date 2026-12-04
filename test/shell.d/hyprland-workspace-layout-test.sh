@@ -99,16 +99,23 @@ toggle
 applied scrolling || fail "scrolling is applied immediately" "$(cat "$log_file")"
 pass "floating cycles to scrolling"
 
-# The apply matters as much as the file: without it the saved mode says dwindle
-# while the screen stays scrolling.
 toggle
-[[ ! -e $layout_file ]] || fail "scrolling cycles back to dwindle, the default, which the workspace follows again" "saved: $(cat "$layout_file")"
+[[ $(saved_mode) == "compact" ]] || fail "scrolling cycles to compact" "saved: $(cat "$layout_file")"
+applied compact || fail "compact is applied immediately" "$(cat "$log_file")"
+pass "scrolling cycles to compact"
+
+# The apply matters as much as the file: without it the saved mode says dwindle
+# while the screen stays compact.
+toggle
+[[ ! -e $layout_file ]] || fail "compact cycles back to dwindle, the default, which the workspace follows again" "saved: $(cat "$layout_file")"
 applied dwindle || fail "dwindle is applied immediately" "$(cat "$log_file")"
-pass "scrolling cycles back to dwindle"
+pass "compact cycles back to dwindle"
 
 # Super + Alt + L walks the same cycle the other way.
 toggle_back back
-[[ $(saved_mode) == "scrolling" ]] || fail "back from dwindle is scrolling" "saved: $(cat "$layout_file")"
+[[ $(saved_mode) == "compact" ]] || fail "back from dwindle is compact" "saved: $(cat "$layout_file")"
+toggle_back back
+[[ $(saved_mode) == "scrolling" ]] || fail "back from compact is scrolling" "saved: $(cat "$layout_file")"
 toggle_back back
 [[ $(saved_mode) == "floating" ]] || fail "back from scrolling is floating" "saved: $(cat "$layout_file")"
 toggle_back back
@@ -149,9 +156,9 @@ pass "a workspace cycled onto the default follows it again"
 : >"$log_file"
 printf 'hl.workspace_rule({ workspace = "3", layout = "scrolling" })\n' >"$layout_file"
 toggle HYPRCTL_TILED_LAYOUT=scrolling
-[[ ! -e $layout_file ]] ||
-  fail "a saved layout from before floating cycles on from the layout it named" "saved: $(cat "$layout_file")"
-applied dwindle || fail "the mode after a legacy layout is applied" "$(cat "$log_file")"
+[[ $(saved_mode) == "compact" ]] ||
+  fail "a saved layout from before floating cycles on from the layout it named" "saved: $(cat "$layout_file" 2>&1)"
+applied compact || fail "the mode after a legacy layout is applied" "$(cat "$log_file")"
 pass "a saved layout from before floating cycles on from the layout it named"
 
 # A mode that did not apply must not be restored at the next login, and must not
@@ -238,6 +245,7 @@ hl = {
   dsp = { window = { float = function(spec) return spec end, tag = function(spec) return spec end } },
   on = function() end,
   get_active_workspace = function() return { id = 3 } end,
+  get_monitors = function() return {} end,
   get_config = function() end,
   config = function() end,
   plugin = { load = function() end },
@@ -263,11 +271,16 @@ lua_script="$tmpdir/workspace-modes.lua"
 
 cat >"$lua_script" <<'LUA'
 local workspace_rules = {}
+local window_rules = {}
+local animations = {}
 local subscriptions = {}
 local queried = {}
 local all = {}
 local placed = {}
-local config = { ["general.resize_on_border"] = false, ["decoration.shadow.enabled"] = true }
+local config = {
+  ["general.resize_on_border"] = false, ["decoration.shadow.enabled"] = true,
+  ["general.gaps_in"] = 5, ["general.gaps_out"] = 10, ["general.border_size"] = 2,
+}
 
 local function window(address, options)
   options = options or {}
@@ -385,7 +398,10 @@ hl = {
       end
     end
   end,
-  window_rule = function() end,
+  window_rule = function(rule) table.insert(window_rules, rule) end,
+  animation = function(spec) table.insert(animations, spec) end,
+  -- A desktop's, so no phone default joins in (default/hypr/narrow.lua).
+  get_monitors = function() return { { name = "DP-1", width = 2560, height = 1440, scale = 1, transform = 0 } } end,
   plugin = { load = function() end },
 }
 
@@ -489,6 +505,39 @@ assert(after.floating == false, "a window opened after the mode ended was floate
 o.workspace_mode({ workspace = "3", mode = "scrolling" })
 assert(workspace_rules[#workspace_rules].layout == "scrolling", "scrolling was not applied as a layout")
 assert(workspace_rules[#workspace_rules].workspace == "3")
+
+-- Compact is Hyprland's monocle layout edge to edge: one window at a time
+-- filling the screen, an app that floats on its own account included, and
+-- each new app sent to a workspace of its own.
+local loose = window("0x13", { floating = true, workspace = 7 })
+o.workspace_mode({ workspace = "7", mode = "compact" })
+local compact_rule = workspace_rules[#workspace_rules]
+assert(compact_rule.workspace == "7" and compact_rule.layout == "monocle", "compact was not monocle on its workspace")
+assert(compact_rule.gaps_in == 0 and compact_rule.gaps_out == 0 and compact_rule.border_size == 0, "compact kept gaps or a border")
+assert(loose.floating == false, "a window floating on its own account did not fill a compact workspace")
+-- The latest state of the rule that sends a compact workspace's new windows on.
+local function open_rule()
+  local found
+  for _, rule in ipairs(window_rules) do
+    if rule.name == "omarchy-compact-open-1" then found = rule end
+  end
+  return found
+end
+local sent = open_rule()
+assert(sent and sent.enabled and sent.match.workspace == "r[7-7]" and sent.workspace == "emptym",
+  "a window opening on a compact workspace is not sent to an empty one")
+
+-- Leaving compact gives back the gaps and border, and floats again what
+-- compact tiled.
+o.workspace_mode({ workspace = "7", mode = "dwindle" })
+local roomy = workspace_rules[#workspace_rules]
+assert(roomy.workspace == "7" and roomy.layout == "dwindle" and roomy.gaps_out == 10 and roomy.border_size == 2,
+  "leaving compact did not give the gaps and border back")
+assert(loose.floating == true, "a window compact tiled did not float again once the workspace left compact")
+assert(open_rule().enabled == false, "new windows are still sent away from a workspace that left compact")
+-- The phone's sliding workspaces are narrow.lua's: a workspace made compact on
+-- a desktop leaves the user's animations alone.
+assert(#animations == 0, "a compact workspace on a desktop changed the workspace animation")
 LUA
 
 # Lua 5.5 exits 0 when a script that failed came in on stdin, so a heredoc piped
@@ -512,7 +561,7 @@ toggle
 pass "layout changes replace a single notification"
 
 # The notification calls dwindle tiling, as the menu and the bar do.
-printf 'o.workspace_mode({ workspace = "3", mode = "scrolling" })\n' >"$layout_file"
+printf 'o.workspace_mode({ workspace = "3", mode = "compact" })\n' >"$layout_file"
 : >"$notification_log"
 toggle
 grep -q "set to tiling" "$notification_log" && ! grep -q "dwindle" "$notification_log" ||

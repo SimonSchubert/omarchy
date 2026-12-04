@@ -308,6 +308,9 @@
   "appearance.workspace-layout.scrolling": {
     "label": "Scrolling"
   },
+  "appearance.workspace-layout.compact": {
+    "label": "Compact"
+  },
   "appearance.animations-on": {
     "label": "Animations On"
   },

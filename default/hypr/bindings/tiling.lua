@@ -16,8 +16,21 @@ o.bind("SUPER + L", "Cycle workspace layout", "omarchy-hyprland-workspace-layout
 o.bind("SUPER + ALT + L", "Cycle workspace layout back", "omarchy-hyprland-workspace-layout-toggle back")
 o.bind("XF86Display", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
 
-o.bind("SUPER + LEFT", "Focus on left window", hl.dsp.focus({ direction = "l" }))
-o.bind("SUPER + RIGHT", "Focus on right window", hl.dsp.focus({ direction = "r" }))
+-- On a compact workspace only one window shows, so left and right step
+-- through the rest instead of looking beside it.
+local function focus_or_cycle(direction, cycle)
+  return function()
+    local workspace = hl.get_active_workspace()
+    if workspace and workspace.tiled_layout == "monocle" then
+      hl.dispatch(hl.dsp.layout(cycle))
+    else
+      hl.dispatch(hl.dsp.focus({ direction = direction }))
+    end
+  end
+end
+
+o.bind("SUPER + LEFT", "Focus on left window", focus_or_cycle("l", "cycleprev"))
+o.bind("SUPER + RIGHT", "Focus on right window", focus_or_cycle("r", "cyclenext"))
 o.bind("SUPER + UP", "Focus on above window", hl.dsp.focus({ direction = "u" }))
 o.bind("SUPER + DOWN", "Focus on below window", hl.dsp.focus({ direction = "d" }))
 
