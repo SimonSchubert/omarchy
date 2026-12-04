@@ -415,9 +415,12 @@ of top/bottom and left/right bars respectively, measured at the default
 scale-with-font = true
 size-horizontal = 26   # top/bottom bar height at base-size 12
 size-vertical   = 28   # left/right bar width at base-size 12
+size-compact    = 34   # top bar height on a phone-sized screen
 ```
 
 Set `scale-with-font = false` to keep those bar sizes as fixed pixels.
+
+On a phone-sized screen, one under 600 logical pixels wide, a top bar is a phone status bar: `size-compact` tall, its widgets drawn larger, the time and the indicators that are on at its start, and Bluetooth, network and battery at its end. The rest of the layout stays configured and shows again on a larger screen. A clock entry's `compactFormat` sets its label there (default `HH:mm`). Pulling the bar down opens its quick settings: the time, Setup and System buttons, switches for Wi-Fi, Bluetooth, Do Not Disturb, Night Light and Stay Awake, the workspace's layout, brightness and volume sliders, and the layout's other widgets as tiles that open their panels.
 
 A panel with a camera cutout (a notch) at its top keeps a top bar out of it: the bar is never shorter than the cutout, and its three center sections sit beside the right one. Omarchy knows no panel's cutout itself; the platform's own package describes them in `/usr/share/omarchy-platform/display-cutouts.json`, a fixed path no environment variable moves (see [file-layout.md](file-layout.md#platform-root)):
 
