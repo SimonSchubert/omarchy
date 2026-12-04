@@ -660,10 +660,45 @@ Item {
   }
 
   // Inline components do not see this file's ids, so each one is handed the service.
+  //
+  // On a phone-sized screen (Util.isNarrowWidth) the desktop is a phone's home
+  // screen: a swipe up on it brings up the dock's app grid, the app drawer,
+  // following the finger, and lets it settle open or closed on release.
   component DesktopClicks: MouseArea {
+    id: desktop
+
     required property var service
+    property point pressPoint
+    property bool pulling: false
+    readonly property real slop: Style.space(12)
+
+    function endPull() {
+      if (!desktop.pulling) return
+      desktop.pulling = false
+      IpcRegistry.call("omarchy.dock", "appsRelease", [-swipe.releaseVelocity.y])
+    }
+
     anchors.fill: parent
     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    onPressed: function(mouse) {
+      desktop.pressPoint = Qt.point(mouse.x, mouse.y)
+      desktop.pulling = false
+    }
+    onPositionChanged: function(mouse) {
+      if (!(mouse.buttons & Qt.LeftButton) || !Util.isNarrowWidth(desktop.width)) return
+      var up = desktop.pressPoint.y - mouse.y
+      if (!desktop.pulling) {
+        if (up <= desktop.slop || up <= Math.abs(mouse.x - desktop.pressPoint.x)) return
+        desktop.pulling = true
+      }
+      IpcRegistry.call("omarchy.dock", "appsPull", [up - desktop.slop])
+    }
+    onReleased: desktop.endPull()
+    onCanceled: desktop.endPull()
+
+    // The press's speed as it ends, heard before the area's release.
+    SwipeTracker { id: swipe }
+
     onDoubleClicked: function(mouse) {
       if (mouse.button === Qt.RightButton) service.openThemeSwitcher()
       else service.openSelector()

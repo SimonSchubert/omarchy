@@ -435,6 +435,10 @@ Item {
     // The layout commands call this after changing a workspace's mode.
     function refresh(): void { root.refresh() }
     function apps(): void { appGrid.toggle() }
+    // A swipe up on a phone's home screen (the background) brings the app
+    // grid up with it: how far, as it goes, then how fast, as it ends.
+    function appsPull(distance: real): void { appGrid.pull(distance) }
+    function appsRelease(velocity: real): void { appGrid.release(velocity) }
   }
 
   // An app dragged out of the app grid: the grid holds the pointer and
@@ -475,6 +479,7 @@ Item {
         required property var modelData
 
         screen: modelData
+        narrowScreen: Util.isNarrowWidth(modelData ? modelData.width : 0)
         dock: root
       }
     }

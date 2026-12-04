@@ -63,7 +63,11 @@ PanelWindow {
   // An auto dock is glassy once its workspace has a window, and clear on
   // the wallpaper of an empty one.
   readonly property bool glassy: !!dock && (dock.background === "glassy" || (dock.background === "auto" && occupied))
-  readonly property bool present: !!dock && dock.visibility !== "off" && (floating || !!workspace)
+  // A phone-sized screen has the gesture bar and the app grid instead. Told
+  // by the dock, from the screen the window was made for: the window's own
+  // screen follows whether it is shown, so reading that here would loop.
+  property bool narrowScreen: false
+  readonly property bool present: !!dock && dock.visibility !== "off" && (floating || !!workspace) && !narrowScreen
   readonly property bool shown: present && fullscreenMode < 2
   // A hidden dock waits off screen until the pointer reaches its edge, and
   // stays while the pointer, a menu, or a drag still needs it. As it comes, the
