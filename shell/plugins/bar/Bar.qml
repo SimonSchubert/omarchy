@@ -685,6 +685,9 @@ Item {
   }
 
   function beginBarMove(window) {
+    // A phone's status bar stays at the top: a drag on it pulls the quick
+    // settings down instead.
+    if (window && window.compact) return
     barMoveWindow = window
     barMoveScreen = window ? window.screen : null
     barMoveCandidate = position
@@ -804,7 +807,51 @@ Item {
   // intentionally taller bar still wins.
   function thicknessFor(screen) {
     if (root.vertical || !screen) return root.barSize
-    return Math.max(root.barSize, BarModel.notchFloor(root.displayCutouts, root.position, screen.name, screen.width, screen.height, screen.devicePixelRatio, root.panelModeFor(screen), Style.bar.notchHeight))
+    var base = root.compactScreen(screen) ? Math.max(root.barSize, Style.bar.sizeCompact) : root.barSize
+    return Math.max(base, BarModel.notchFloor(root.displayCutouts, root.position, screen.name, screen.width, screen.height, screen.devicePixelRatio, root.panelModeFor(screen), Style.bar.notchHeight))
+  }
+
+  // How much larger a compact bar draws its widgets.
+  readonly property real compactScale: 1.2
+
+  // A phone-sized screen (Util.isNarrowWidth): a top bar there is a phone
+  // status bar, taller and showing what a phone's does (compactSections),
+  // with its quick settings pulled down from it. Bars on other edges stay as
+  // they are: pulled from the bottom, the sheet would have no room to open.
+  function compactScreen(screen) {
+    return root.position === "top" && !!screen && Util.isNarrowWidth(screen.width)
+  }
+
+  // What a phone status bar shows, by widget id: the time with the states
+  // that are on (do not disturb, night light, ...) beside it, and the
+  // connection and battery icons at the other end. Taken from the widgets
+  // the layout has, so a widget the user removed stays gone; the rest of the
+  // layout stays configured, and shows again on a larger screen.
+  readonly property var compactLeftIds: ["omarchy.clock", "omarchy.indicators"]
+  readonly property var compactRightIds: ["omarchy.bluetooth", "omarchy.network", "omarchy.power"]
+  readonly property var compactSections: BarModel.compactSections(layoutWidgets.sections, layoutWidgets.entries, compactLeftIds, compactRightIds)
+  // The rest of the layout goes in the quick settings pulled down from it
+  // (QuickSettings.qml), but for what has its own place on a phone: the menu
+  // behind the quick settings' Setup and System buttons, the workspaces
+  // behind the gesture bar, and the clock and indicators already shown. The
+  // tray waits for a phone's take on it.
+  readonly property var compactShadeSkipIds: ["omarchy.menu", "omarchy.workspaces", "omarchy.clock", "omarchy.indicators", "omarchy.tray", "omarchy.spacer", "omarchy.active-window"]
+  readonly property var compactShadeKeys: {
+    var shown = compactSections.left.concat(compactSections.right)
+    return BarModel.compactShadeKeys(layoutWidgets.sections, layoutWidgets.entries, shown, compactShadeSkipIds)
+  }
+
+  function sectionsFor(window) {
+    return window && window.compact ? compactSections : layoutWidgets.sections
+  }
+
+  // A compact bar's clock shows the time alone, as a phone's does, unless the
+  // entry sets compactFormat.
+  function compactSettings(entry, settings) {
+    if (BarModel.entryId(entry) !== "omarchy.clock") return settings
+    var out = Object.assign({}, settings)
+    out.format = settings && settings.compactFormat ? settings.compactFormat : "HH:mm"
+    return out
   }
 
   // Each screen's bar thickness, by screen name: barSize, or more where a notch
@@ -816,6 +863,20 @@ Item {
     for (var i = 0; i < screens.length; i++) sizes[screens[i].name] = root.thicknessFor(screens[i])
     return sizes
   }
+
+  // Every bar is a phone status bar (compactScreen): it draws the theme's
+  // background and text, as a phone's does, instead of the configured
+  // background. The same rule as the Compact layout (narrow.lua): with a
+  // wider screen attached, the configured background applies again.
+  readonly property bool phoneLook: {
+    var screens = Quickshell.screens
+    if (screens.length === 0) return false
+    for (var i = 0; i < screens.length; i++) {
+      if (!root.compactScreen(screens[i])) return false
+    }
+    return true
+  }
+  onPhoneLookChanged: Qt.callLater(root.applyBarConfig)
 
   function barSizeFor(screenName) {
     return BarModel.barSizeFor(root.screenBarSizes, screenName, root.barSize)
@@ -837,14 +898,17 @@ Item {
     position = normalizePosition(config.position)
     // opaque, glassy or none; a config from before background says
     // transparent instead.
-    var look = config.background || (config.transparent === false ? "opaque" : "none")
+    var configured = config.background || (config.transparent === false ? "opaque" : "none")
+    // A phone's status bar draws the theme, whatever the bar is set to
+    // elsewhere (phoneLook); the setting itself is left as it is.
+    var look = root.phoneLook ? "opaque" : configured
     setRequestedTransparency(look === "none")
     // A bar going clear waits for its text color before dropping its
     // background, so a glassy one stays glassy until then rather than
     // flashing opaque. Once clear, transparent wins over a stale glassy.
     if (look !== "none") glassy = look === "glassy"
-    if (look !== glassSyncedLook) {
-      glassSyncedLook = look
+    if (configured !== glassSyncedLook) {
+      glassSyncedLook = configured
       Util.execDetached("omarchy-bar sync-glass")
     }
 
@@ -874,11 +938,15 @@ Item {
   // sections taken as one. Scoped to a single bar surface so tabbing walks the
   // bar the open panel belongs to instead of hopping the panel to another
   // monitor's copy of the same widget.
+  // The quick settings' widgets (region "shade") are walked in their tiles'
+  // order.
   function panelNavigationSlots(region, window) {
     var regions = BarModel.navigationRegions(region)
     var slots = []
     for (var r = 0; r < regions.length; r++) {
-      var entries = layoutEntries(regions[r])
+      var entries = regions[r] === "shade"
+        ? compactShadeKeys.map(function(key) { return layoutWidgets.entries[key] })
+        : layoutEntries(regions[r])
       for (var i = 0; i < entries.length; i++) {
         var id = entryId(entries[i])
         for (var j = 0; j < moduleSlots.length; j++) {
@@ -1985,6 +2053,7 @@ Item {
     }
 
     readonly property var panelMode: root.panelModeFor(screen)
+    readonly property bool compact: root.compactScreen(screen)
 
     readonly property bool centerBesideRight: BarModel.centerBesideRight(root.displayCutouts, root.position, screen.name, screen.width, screen.height, screen.devicePixelRatio, panelMode)
 
@@ -2271,21 +2340,71 @@ Item {
       Item {
         anchors.fill: parent
 
-        WidgetPool { id: horizontalPool }
+        WidgetPool { id: horizontalPool; compact: barWindow.compact }
 
         CenterModules {
           anchors.fill: parent
           window: barWindow
           pool: horizontalPool
-          drawn: !barWindow.centerBesideRight
+          drawn: !barWindow.centerBesideRight && !barWindow.compact
         }
 
         LeftModules {
           window: barWindow
           pool: horizontalPool
           anchors.left: parent.left
-          anchors.leftMargin: Style.space(8)
+          anchors.leftMargin: barWindow.compact ? Style.space(14) : Style.space(8)
           anchors.verticalCenter: parent.verticalCenter
+          // A phone's status bar text and icons are larger than a desktop
+          // bar's; scaled from the edge the list is anchored by.
+          scale: barWindow.compact ? root.compactScale : 1
+          transformOrigin: Item.Left
+        }
+
+        // A phone status bar pulls its quick settings down with the finger,
+        // from anywhere on it. It only watches (a passive grab), so the
+        // widgets under it still take taps; one let go of off the bar, as a
+        // pull is, does not click.
+        Item {
+          anchors.fill: parent
+          z: 20
+          visible: barWindow.compact
+
+          SwipeTracker {
+            id: shadePull
+
+            property bool pulling: false
+            readonly property real slop: Style.space(8)
+
+            onBegan: pulling = false
+            onReleased: function(velocity) {
+              if (!pulling) return
+              pulling = false
+              quickSettings.item.release(velocity.y)
+            }
+            onMoved: {
+              var down = point.scenePosition.y - point.scenePressPosition.y - slop
+              if (!pulling && (down <= 0 || down < Math.abs(point.scenePosition.x - point.scenePressPosition.x))) return
+              pulling = true
+              quickSettings.item.pull(Math.max(0, down))
+            }
+          }
+        }
+
+        Loader {
+          id: quickSettings
+          active: barWindow.compact
+
+          sourceComponent: QuickSettings {
+            bar: root
+            screen: barWindow.screen
+
+            ShadeWidgets {
+              keys: root.compactShadeKeys
+              pool: horizontalPool
+              window: barWindow
+            }
+          }
         }
 
         RightModules {
@@ -2293,8 +2412,10 @@ Item {
           pool: horizontalPool
           id: rightModules
           anchors.right: parent.right
-          anchors.rightMargin: Style.space(8)
+          anchors.rightMargin: barWindow.compact ? Style.space(14) : Style.space(8)
           anchors.verticalCenter: parent.verticalCenter
+          scale: barWindow.compact ? root.compactScale : 1
+          transformOrigin: Item.Right
         }
 
         // Where a display notch covers the middle of the bar, the center
@@ -2305,7 +2426,7 @@ Item {
         CenterSections {
           window: barWindow
           pool: horizontalPool
-          active: barWindow.centerBesideRight
+          active: barWindow.centerBesideRight && !barWindow.compact
           besideRight: true
           anchors.right: rightModules.left
           anchors.rightMargin: Style.space(4)
@@ -2600,13 +2721,13 @@ Item {
   }
 
   component LeftModules: ModuleList {
-    keys: root.layoutWidgets.sections.left
+    keys: root.sectionsFor(window).left
     region: "left"
     fixedEdge: "start"
   }
 
   component RightModules: ModuleList {
-    keys: root.layoutWidgets.sections.right
+    keys: root.sectionsFor(window).right
     region: "right"
     fixedEdge: "end"
   }
@@ -2948,6 +3069,101 @@ Item {
     }
   }
 
+  // The widgets a phone status bar has no room for (compactShadeKeys), as
+  // tiles in its quick settings: each the widget itself, in its own slot, so
+  // a tap anywhere on the tile does what a click on it does on the bar, and
+  // its name. A widget that hides itself, as the camera's while no camera is
+  // on, leaves no gap: the tiles are laid out by hand, since a hidden tile
+  // would hide the widget whose showing it waits on.
+  component ShadeWidgets: Item {
+    id: shadeWidgets
+
+    property var keys: []
+    property var pool: null
+    property var window: null
+    readonly property int columns: 4
+    readonly property int spacing: Style.spacing.sm
+    readonly property real tileWidth: Math.floor((width - spacing * (columns - 1)) / columns)
+    readonly property real tileHeight: Style.space(72)
+    property int shownCount: 0
+
+    function layout() {
+      var n = 0
+      for (var i = 0; i < tiles.count; i++) {
+        var tile = tiles.itemAt(i)
+        if (!tile) continue
+        tile.x = (n % columns) * (tileWidth + spacing)
+        tile.y = Math.floor(n / columns) * (tileHeight + spacing)
+        if (tile.shows) n++
+      }
+      shownCount = n
+    }
+
+    width: parent ? parent.width : 0
+    height: shownCount > 0 ? Math.ceil(shownCount / columns) * (tileHeight + spacing) - spacing : 0
+    onTileWidthChanged: layout()
+
+    Repeater {
+      id: tiles
+
+      model: shadeWidgets.pool && shadeWidgets.window ? shadeWidgets.keys : []
+      onCountChanged: Qt.callLater(shadeWidgets.layout)
+
+      delegate: Item {
+        id: tile
+
+        required property string modelData
+        readonly property bool shows: slot.widgetWidth > 0 && slot.widgetHeight > 0
+        readonly property var metadata: slot.moduleName ? root.barWidgetRegistry.metadataFor(root.canonicalWidgetId(slot.moduleName)) : null
+
+        width: shadeWidgets.tileWidth
+        height: shadeWidgets.tileHeight
+        opacity: shows ? 1 : 0
+        enabled: shows
+        onShowsChanged: Qt.callLater(shadeWidgets.layout)
+
+        Rectangle {
+          anchors.fill: parent
+          radius: Style.cornerRadius
+          color: tileTap.pressed ? Style.pressedFillFor(Commons.Color.popups.text, Commons.Color.accent) : Util.alpha(Commons.Color.popups.text, 0.06)
+        }
+
+        MouseArea {
+          id: tileTap
+          anchors.fill: parent
+          onClicked: root.pressModuleClickTarget(slot, Qt.LeftButton, slot.width / 2, slot.height / 2)
+        }
+
+        ModuleSlot {
+          id: slot
+          widgetKey: tile.modelData
+          region: "shade"
+          pool: shadeWidgets.pool
+          window: shadeWidgets.window
+          anchors.horizontalCenter: parent.horizontalCenter
+          y: Style.space(10)
+          // As large as on the status bar, or as fits the tile.
+          scale: Math.min(root.compactScale, (tile.width - Style.space(8)) / Math.max(1, width))
+          transformOrigin: Item.Top
+        }
+
+        Text {
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          anchors.margins: Style.spacing.xs
+          horizontalAlignment: Text.AlignHCenter
+          textFormat: Text.PlainText
+          text: tile.metadata && tile.metadata.displayName ? tile.metadata.displayName : slot.moduleName
+          color: Commons.Color.popups.text
+          elide: Text.ElideRight
+          font.family: Style.font.family
+          font.pixelSize: Style.font.caption
+        }
+      }
+    }
+  }
+
   // The tray section's list, which the tray's slot draws inside the tray's
   // drawer and hands its bar surface's pool and window.
   Component {
@@ -2973,6 +3189,8 @@ Item {
     // Key -> its WidgetHost, and the ModuleSlot showing it.
     property var hosts: ({})
     property var slots: ({})
+    // On a compact surface (root.compactScreen).
+    property bool compact: false
 
     width: 0
     height: 0
@@ -3043,7 +3261,7 @@ Item {
     // Whether a fullscreen window covers this widget's bar surface.
     readonly property bool underFullscreen: !!owner && !!owner.window && !!owner.window.underFullscreen
     readonly property string moduleName: root.entryId(entry)
-    readonly property var moduleSettings: root.entrySettings(entry)
+    readonly property var moduleSettings: pool && pool.compact ? root.compactSettings(entry, root.entrySettings(entry)) : root.entrySettings(entry)
     readonly property string customType: root.customModuleType(entry)
     readonly property var registryMetadata: root.barWidgetRegistry.metadataFor(root.canonicalWidgetId(moduleName))
     readonly property bool firstParty: registryMetadata && registryMetadata.firstParty === true
@@ -3398,7 +3616,7 @@ Item {
       property var heldTarget: null
       property real pressedX: 0
       property real pressedY: 0
-      readonly property bool canReorder: root.shell && typeof root.shell.mutateShellConfig === "function"
+      readonly property bool canReorder: root.shell && typeof root.shell.mutateShellConfig === "function" && !(slot.window && slot.window.compact)
       readonly property real dragThreshold: Style.space(4)
 
       anchors.fill: parent

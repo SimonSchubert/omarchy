@@ -74,6 +74,20 @@ PanelWindow {
   property bool popoutSwitchClosing: false
   property bool focusPrimed: false
 
+  // A panel whose widget sits in a sheet that asks for it (an item on the way
+  // up from the widget with panelsAsDialogs, as a phone's quick settings
+  // has) opens as a dialog over that sheet rather than hanging from the bar:
+  // in the middle of the screen, over a scrim. A tap off it closes it and
+  // leaves the sheet as it was. Decided as the panel opens.
+  property bool asDialog: false
+
+  function anchorInDialogHost() {
+    for (var item = anchorItem; item; item = item.parent) {
+      if (item.panelsAsDialogs === true) return true
+    }
+    return false
+  }
+
   // A panel waiting on something that may open a window of its own, such as
   // a password manager asking to approve a key: the panel stays on show but
   // steps aside, so that window can take the keyboard and the pointer. Only
@@ -257,7 +271,10 @@ PanelWindow {
   readonly property point cardOrigin: {
     if (!anchorItem || !bar) return Qt.point(margin, margin)
     var x = 0, y = 0
-    if (centerOnBar && (barPos === "top" || barPos === "bottom")) {
+    if (asDialog) {
+      x = screenW / 2 - contentWidth / 2
+      y = screenH / 2 - drawnHeight / 2
+    } else if (centerOnBar && (barPos === "top" || barPos === "bottom")) {
       x = screenW / 2 - contentWidth / 2
       y = barPos === "bottom" ? screenH - barThickness - drawnHeight - gap : barThickness + gap
     } else if (centerOnBar) {
@@ -284,6 +301,7 @@ PanelWindow {
   // Where the card grows from, in its own coordinates: the point on its
   // bar-facing edge nearest the icon it hangs from.
   readonly property point growOrigin: {
+    if (asDialog) return Qt.point(contentWidth / 2, drawnHeight / 2)
     var x = Math.max(0, Math.min(anchorScreenPos.x + anchorW / 2 - cardOrigin.x, contentWidth))
     var y = Math.max(0, Math.min(anchorScreenPos.y + anchorH / 2 - cardOrigin.y, drawnHeight))
     if (barPos === "bottom") return Qt.point(x, drawnHeight)
@@ -300,6 +318,7 @@ PanelWindow {
   onOpenChanged: {
     heightLive = false
     if (open) {
+      asDialog = anchorInDialogHost()
       heightSettle.restart()
       if (content) contentRequested = true
       focusPrimed = false
@@ -412,6 +431,7 @@ PanelWindow {
     cursorShape: hoveringBar ? Qt.PointingHandCursor : Qt.ArrowCursor
 
     function inBarRegion(px, py) {
+      if (root.asDialog) return false
       if (root.barPos === "bottom") return py >= root.screenH - root._barStripSize
       if (root.barPos === "left") return px <= root._barStripSize
       if (root.barPos === "right") return px >= root.screenW - root._barStripSize
@@ -473,6 +493,16 @@ PanelWindow {
       if (root.focusPrimed && inBarRegion(mouse.x, mouse.y) && forwardBarClick(mouse.x, mouse.y, mouse.button)) return
       root.close()
     }
+  }
+
+  // A dialog's scrim, under the card. Black rather than the menu's scrim,
+  // which is the theme's background and would not darken a sheet drawn in
+  // it.
+  Rectangle {
+    anchors.fill: parent
+    visible: root.asDialog
+    color: Qt.rgba(0, 0, 0, 0.45)
+    opacity: card.shown
   }
 
   // The panel surface only spans the anchor's screen, and the compositor

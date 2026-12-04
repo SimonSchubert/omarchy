@@ -653,6 +653,49 @@ function barSizeFor(sizes, screenName, fallback) {
   return size > 0 ? size : fallback
 }
 
+// What a phone-sized screen's bar shows (Bar.qml compactSections): the
+// layout's widgets with the given ids, in the given order, at its start and
+// end, each id's first widget only. Ids the layout doesn't have are skipped,
+// so a widget the user removed stays gone. The tray's drawer keeps its own.
+function compactSections(sections, entries, startIds, endIds) {
+  var byId = ({})
+  var regions = ["left", "centerBegin", "center", "centerEnd", "right"]
+  for (var r = 0; r < regions.length; r++) {
+    var keys = sections && Array.isArray(sections[regions[r]]) ? sections[regions[r]] : []
+    for (var i = 0; i < keys.length; i++) {
+      var id = entryId(entries ? entries[keys[i]] : null)
+      if (id && !Object.prototype.hasOwnProperty.call(byId, id)) byId[id] = keys[i]
+    }
+  }
+  function pick(ids) {
+    var out = []
+    for (var j = 0; j < ids.length; j++) if (Object.prototype.hasOwnProperty.call(byId, ids[j])) out.push(byId[ids[j]])
+    return out
+  }
+  return { left: pick(startIds || []), centerBegin: [], center: [], centerEnd: [], right: pick(endIds || []), tray: sections && Array.isArray(sections.tray) ? sections.tray : [] }
+}
+
+// The rest of the layout, for a phone status bar's quick settings: the keys
+// of its widgets in layout order, the tray's drawer last, leaving out those
+// the bar shows (shownKeys) and widgets by id that have no place there
+// (skipIds), any copy of them included.
+function compactShadeKeys(sections, entries, shownKeys, skipIds) {
+  var out = []
+  var shown = shownKeys || []
+  var skip = skipIds || []
+  var regions = ["left", "centerBegin", "center", "centerEnd", "right", "tray"]
+  for (var r = 0; r < regions.length; r++) {
+    var keys = sections && Array.isArray(sections[regions[r]]) ? sections[regions[r]] : []
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i]
+      if (out.indexOf(key) !== -1 || shown.indexOf(key) !== -1) continue
+      if (skip.indexOf(entryId(entries ? entries[key] : null)) !== -1) continue
+      out.push(key)
+    }
+  }
+  return out
+}
+
 // Only a real fullscreen window covering the output takes the bar's clicks.
 // Scrolling keeps fullscreen flags on columns outside the viewport.
 function fullscreenOn(toplevels, workspaceId, hasFullscreen, specialWorkspaceName, screen) {
@@ -677,6 +720,8 @@ function fullscreenOn(toplevels, workspaceId, hasFullscreen, specialWorkspaceNam
 if (typeof module !== "undefined") {
   module.exports = {
     barSizeFor: barSizeFor,
+    compactSections: compactSections,
+    compactShadeKeys: compactShadeKeys,
     fullscreenOn: fullscreenOn,
     centerBesideRight: centerBesideRight,
     cutoutPending: cutoutPending,
