@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "omarchy.gesture-bar",
+  "name": "Gesture bar",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Phone-style gesture pill on narrow screens: swipe across to switch workspaces, up for recent apps",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "GestureBar.qml"
+  }
+}

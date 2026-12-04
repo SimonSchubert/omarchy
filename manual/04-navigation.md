@@ -62,7 +62,7 @@ New workspaces, and any you haven't given a layout of their own with `Super + L`
 
 ### Compact workspaces
 
-A compact workspace shows one window at a time, filling the screen edge to edge, the way a phone shows its apps. Each app you open there gets a workspace of its own, so you move between apps by moving between workspaces. Dialogs still float over the window that opened them, sized to fit the screen. `Super + Left` and `Super + Right` step through the windows when a workspace holds several. On a phone, where every screen is under 600 pixels wide, every workspace is compact until you pick another default under _Appearance > Workspace Layout_; with a larger monitor attached, workspaces keep their usual layout.
+A compact workspace shows one window at a time, filling the screen edge to edge, the way a phone shows its apps. Each app you open there gets a workspace of its own, so you move between apps by moving between workspaces. Dialogs still float over the window that opened them, sized to fit the screen. `Super + Left` and `Super + Right` step through the windows when a workspace holds several. On a phone, where every screen is under 600 pixels wide, every workspace is compact until you pick another default under _Appearance > Workspace Layout_; with a larger monitor attached, workspaces keep their usual layout. A bar along the bottom of a phone-sized screen moves between apps: swipe across it to go to the next or previous workspace, swipe up and pause to see your recent apps, or flick up, or keep swiping up, to go home. In recent apps, swipe sideways through the cards, tap one to go to it, push one up to close the app, or tap between them to go home.
 
 ### Grouping windows
 
