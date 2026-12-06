@@ -83,6 +83,18 @@ Owl.OwlHost {
     return Object.prototype.hasOwnProperty.call(host.canned, key) ? JSON.stringify(host.canned[key]) : null
   }
 
+  // The fonts the faces load from Google Fonts, shipped with them in
+  // faces/fonts/, so a phone with no network still draws its clock and signs.
+  readonly property var bundledFonts: ({
+    "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf": "ArchivoBlack-Regular.ttf",
+    "https://raw.githubusercontent.com/google/fonts/main/apache/yellowtail/Yellowtail-Regular.ttf": "Yellowtail-Regular.ttf"
+  })
+
+  function localFile(url) {
+    var name = host.bundledFonts[String(url)]
+    return name ? Qt.resolvedUrl("faces/fonts/" + name) : null
+  }
+
   function act(widget, name, args) {
     var a = args || []
     var first = a[0] === undefined || a[0] === null ? "" : String(a[0])

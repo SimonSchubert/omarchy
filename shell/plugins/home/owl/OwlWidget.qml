@@ -427,6 +427,8 @@ Item {
 
   // Waits its turn on the host; a font, of which there are at most 8, goes first.
   function fetchFile(url, done, first) {
+    var local = root.host.localFile(url)
+    if (local) return done(String(local))
     root.host.queueFetch(root, function() {
       var p = fileFetch.createObject(root, {
         command: ["bash", "-c", root.fetchScript, "owl-file", root.fileCache + "/" + Qt.md5(url), String(root.maxFile)],
