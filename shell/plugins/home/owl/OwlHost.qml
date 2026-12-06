@@ -44,6 +44,9 @@ QtObject {
   // phone that is a core's worth of JavaScript for one busy Canvas, so a shell picks what it can carry.
   property real frameRate: 30
 
+  // Compiles Shader nodes for the GPU (OwlShaderNode.qml), one for every widget on the host.
+  property OwlShaderCompiler shaders: OwlShaderCompiler {}
+
   // android.notifications: {available, count, items}, newest first, each {key, app, title, text, time, ...}.
   // A desktop has no notification listener to read; a shell with its own notifications binds this.
   property var notifications: []

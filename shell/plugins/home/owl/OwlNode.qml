@@ -905,12 +905,13 @@ Item {
     }
   }
 
-  // AGSL does not run here: Qt wants its shaders compiled ahead of time, and
-  // the language allows for this -- older Android phones show `fallback` too.
+  // AGSL translated to GLSL and compiled by qsb (OwlShaderNode.qml); its
+  // `fallback` until then, or where the code can't be drawn here.
   Component {
     id: shaderC
-    Rectangle {
-      color: root.p.fallback || (root.widget ? root.widget.ink("surface") : "transparent")
+    OwlShaderNode {
+      node: root.node
+      widget: root.widget
     }
   }
 
