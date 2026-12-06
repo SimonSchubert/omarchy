@@ -26,7 +26,11 @@ Item {
   // The ShaderEffect for the current code, once compiled.
   property var effect: null
   property string effectCode: ""
-  readonly property bool drawn: !!root.effect && root.effect.status === ShaderEffect.Compiled
+  // Drawn once the effect is up, unless Qt couldn't run its shader. Not
+  // "Compiled": an effect whose shader another one already loaded stays
+  // Uncompiled while it draws, and its fallback would show through wherever
+  // the shader leaves the node clear.
+  readonly property bool drawn: !!root.effect && root.effect.status !== ShaderEffect.Error
 
   // Fills the space unless sized; OwlLayout.place() gives it that space.
   implicitWidth: 0
