@@ -20,7 +20,7 @@ require_all.files(layouts_dir, "omarchy.workspace-layouts", { reload = true })
 -- floating workspace needs.
 workspace_modes.apply()
 
--- Without a saved default, a phone-sized screen's workspaces are compact.
+-- A phone-sized screen's workspaces are compact.
 if _G.omarchy_narrow_compact ~= false then
   require("default.hypr.narrow")
 end

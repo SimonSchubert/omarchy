@@ -826,16 +826,20 @@ local function titlebars()
   end
 end
 
+-- The modes workspaces have of their own, by workspace id: a copy, which can be
+-- walked while o.workspace_mode changes them.
+function M.own_modes()
+  local copy = {}
+  for workspace, mode in pairs(modes) do
+    copy[workspace] = mode
+  end
+  return copy
+end
+
 -- Runs once every saved mode has loaded. A reload is a fresh start on this side
 -- but not for the windows, so each one is brought in line with the modes as they
 -- now stand: moving the default away from floating has to give back what it
 -- floated, even though nothing names those workspaces any more.
--- The default chosen for workspaces without a mode of their own, or nil when
--- none was (default/hypr/narrow.lua picks compact on a phone then).
-function M.default_mode()
-  return default_mode
-end
-
 function M.apply()
   -- A default that no longer floats can leave no saved mode at all to start the
   -- watchers, while the windows it floated still carry its tags.

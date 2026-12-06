@@ -12,11 +12,15 @@ fi
 
 MODES_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
 
-# Hyprland only reports the tiled layout, and floating is not one, so the mode is
-# read back from the file omarchy-hyprland-workspace-layout-toggle wrote. Files
-# saved before floating existed name no mode, and a workspace without a mode of
-# its own follows the default layout.
-if [[ $WORKSPACE_ID =~ ^[0-9]+$ ]] && (( WORKSPACE_ID >= 1 )); then
+# Only compact tiles with Hyprland's monocle layout, so a workspace showing it is
+# compact whatever was saved for it: a phone-sized screen sets saved layouts aside.
+# Otherwise Hyprland only reports the tiled layout, and floating is not one, so
+# the mode is read back from the file omarchy-hyprland-workspace-layout-toggle
+# wrote. Files saved before floating existed name no mode, and a workspace
+# without a mode of its own follows the default layout.
+if [[ $TILED_LAYOUT == "monocle" ]]; then
+  MODE=compact
+elif [[ $WORKSPACE_ID =~ ^[0-9]+$ ]] && (( WORKSPACE_ID >= 1 )); then
   MODE=$(sed -n 's/.*mode = "\([a-z]*\)".*/\1/p' "$MODES_DIR/$WORKSPACE_ID.lua" 2>/dev/null)
 
   if [[ -z $MODE && -f $MODES_DIR/default.lua ]]; then
@@ -25,7 +29,4 @@ if [[ $WORKSPACE_ID =~ ^[0-9]+$ ]] && (( WORKSPACE_ID >= 1 )); then
 fi
 
 MODE=${MODE:-$TILED_LAYOUT}
-# Compact tiles with Hyprland's monocle layout, which it reports for a
-# workspace that follows a compact default nothing saved (a phone's).
-[[ $MODE == monocle ]] && MODE=compact
 echo "${MODE:-dwindle}"

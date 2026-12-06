@@ -92,6 +92,8 @@ run omarchy-hyprland-workspace-layout-default scrolling
 grep -qxF 'o.workspace_mode({ default = "scrolling" })' "$modes_dir/default.lua" ||
   fail "the default layout is saved" "$(cat "$modes_dir/default.lua" 2>&1)"
 [[ $(run omarchy-hyprland-workspace-layout-default) == "scrolling" ]] || fail "the saved default is reported"
+[[ $(HYPRCTL_LAYOUT=monocle run omarchy-hyprland-workspace-layout-default) == "compact" ]] ||
+  fail "a phone-sized screen's compact default is reported over the saved one it sets aside"
 grep -qx 'reload' "$fake/hyprctl.log" || fail "a new default reloads Hyprland"
 grep -qF 'omarchy-shell -q omarchy.workspaces refresh' "$fake/commands.log" || fail "a new default refreshes the bar"
 grep -qF 'omarchy-shell -q omarchy.dock refresh' "$fake/commands.log" || fail "a new default refreshes the dock"

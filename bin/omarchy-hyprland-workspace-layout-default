@@ -19,13 +19,18 @@ MODES_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/workspace-layouts"
 DEFAULT_FILE="$MODES_DIR/default.lua"
 
 # Without a saved default, Hyprland's own layout is the default, which the
-# user's looknfeel may have set.
+# user's looknfeel may have set. Only compact tiles with Hyprland's monocle
+# layout, so while Hyprland shows it the default is compact whatever was
+# saved: a phone-sized screen sets the saved default aside
+# (default/hypr/narrow.lua).
 if (( $# == 0 )); then
-  MODE=$(sed -n 's/.*default = "\([a-z]*\)".*/\1/p' "$DEFAULT_FILE" 2>/dev/null)
-  [[ -n $MODE ]] || MODE=$(hyprctl getoption general.layout -j 2>/dev/null | jq -r '.str // empty')
-  # Compact tiles with Hyprland's monocle layout, which is the default a
-  # phone-sized screen gets without a saved one (default/hypr/narrow.lua).
-  [[ $MODE == monocle ]] && MODE=compact
+  LAYOUT=$(hyprctl getoption general.layout -j 2>/dev/null | jq -r '.str // empty')
+  if [[ $LAYOUT == "monocle" ]]; then
+    MODE=compact
+  else
+    MODE=$(sed -n 's/.*default = "\([a-z]*\)".*/\1/p' "$DEFAULT_FILE" 2>/dev/null)
+    MODE=${MODE:-$LAYOUT}
+  fi
   echo "${MODE:-dwindle}"
   exit 0
 fi

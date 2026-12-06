@@ -3,17 +3,17 @@
 -- the way a phone shows its apps: one window at a time filling the screen,
 -- each new app on a workspace of its own, which the gesture bar swipes
 -- between (default/hypr/workspace-modes.lua). With a wider monitor attached
--- as well, workspaces keep upstream's layouts on every monitor, since a
--- default covers workspaces on all of them.
+-- as well, workspaces keep their layouts on every monitor, since a default
+-- covers workspaces on all of them.
 --
--- Only while no default was chosen under Appearance > Workspace Layout: one
--- saved there, compact or not, applies as on any other screen. Loaded after
--- the saved layouts (default/hypr/workspace-layouts.lua), and checked again
--- as a monitor arrives, goes or turns narrow (the monitor rules applying as
--- the config loads). A workspace rule can't be taken back, so a wider monitor
--- plugged in once compact was chosen here reloads the config, which leaves
--- the default alone while it is attached. One of the monitors compact was
--- chosen on turning wide (a phone rotated) stays compact.
+-- The screen's size decides, over the layouts chosen with Super + L or under
+-- Appearance > Workspace Layout: they are set aside, not forgotten, while
+-- every monitor is narrow, and come back once one is wide again (a window
+-- resized, a phone rotated, a monitor plugged in), which reloads the config.
+-- A layout picked while narrow holds until the screens next change. Loaded
+-- after the saved layouts (default/hypr/workspace-layouts.lua), and checked
+-- again as a monitor arrives, goes or changes size (the monitor rules
+-- applying as the config loads).
 --
 -- Turn it off with omarchy_narrow_compact = false in hyprland.lua, before
 -- Omarchy's defaults load.
@@ -36,54 +36,54 @@ local function logical_width(monitor)
   return width / scale
 end
 
--- The monitors with a size, mirrors left out (they show another's workspaces).
-local function sized_monitors()
+-- The monitors' widths, mirrors left out (they show another's workspaces).
+local function monitor_widths()
   local list = {}
   for _, monitor in ipairs(hl.get_monitors()) do
     local width = logical_width(monitor)
     if width and not monitor.is_mirror then
-      table.insert(list, { name = monitor.name, width = width })
+      table.insert(list, width)
     end
   end
   return list
 end
 
-local function all_narrow(monitors)
-  for _, monitor in ipairs(monitors) do
-    if monitor.width >= NARROW_WIDTH then
+local function all_narrow(widths)
+  for _, width in ipairs(widths) do
+    if width >= NARROW_WIDTH then
       return false
     end
   end
-  return #monitors > 0
+  return #widths > 0
 end
 
--- The monitors attached when compact was chosen here, by name; nil while it
--- wasn't.
-local compact_on = nil
+-- Whether compact was chosen here during this config load.
+local compact_on = false
 
 local function follow()
-  local monitors = sized_monitors()
+  local narrow = all_narrow(monitor_widths())
 
+  -- A workspace rule can't be taken back, so the saved layouts come back by
+  -- loading the config again, which finds a wide monitor and leaves them be.
   if compact_on then
-    for _, monitor in ipairs(monitors) do
-      if not compact_on[monitor.name] and monitor.width >= NARROW_WIDTH then
-        compact_on = nil
-        hl.exec_cmd("hyprctl reload")
-        return
-      end
+    if not narrow then
+      compact_on = false
+      hl.exec_cmd("hyprctl reload")
     end
     return
   end
 
-  if workspace_modes.default_mode() or not all_narrow(monitors) then
+  if not narrow then
     return
   end
 
-  compact_on = {}
-  for _, monitor in ipairs(monitors) do
-    compact_on[monitor.name] = true
-  end
+  compact_on = true
   o.workspace_mode({ default = "compact" })
+  for workspace, mode in pairs(workspace_modes.own_modes()) do
+    if mode ~= "compact" then
+      o.workspace_mode({ workspace = workspace, mode = "compact" })
+    end
+  end
   workspace_modes.apply()
 
   -- Moving between apps with the gesture bar slides, as a phone does.

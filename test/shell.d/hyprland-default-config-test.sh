@@ -368,9 +368,10 @@ assert(cursor_timeout == 5, "a user's own cursor timeout should survive leaving 
 LUA
 pass "touchpad stays live while typing and an idle cursor hides only while a game has focus"
 
-lua - <<'LUA' || fail "phone-sized monitors make workspaces compact unless a default was chosen or a wider one is attached"
+lua - <<'LUA' || fail "phone-sized monitors make every workspace compact until a wider one shows"
 local defaults, applied, handlers, commands, timers = {}, 0, {}, {}, {}
 local chosen = nil
+local own, set = {}, {}
 local monitors = {}
 hl = {
   get_monitors = function() return monitors end,
@@ -381,12 +382,19 @@ hl = {
 }
 o = {
   workspace_mode = function(spec)
-    defaults[#defaults + 1] = spec.default
-    chosen = spec.default
+    if spec.workspace then
+      set[spec.workspace] = spec.mode
+    else
+      defaults[#defaults + 1] = spec.default
+      chosen = spec.default
+    end
   end,
 }
 package.preload["default.hypr.workspace-modes"] = function()
-  return { default_mode = function() return chosen end, apply = function() applied = applied + 1 end }
+  return {
+    own_modes = function() return own end,
+    apply = function() applied = applied + 1 end,
+  }
 end
 local function load()
   package.loaded["default.hypr.narrow"] = nil
@@ -413,11 +421,15 @@ load()
 handlers["monitor.layout_changed"]()
 assert(#defaults == 1 and defaults[1] == "compact" and applied == 1, "a phone did not make the default compact, once")
 
--- The phone itself turning wide (rotated) keeps it.
+-- The phone itself turning wide (rotated, a window resized) reloads, to bring
+-- the saved layouts back.
 phone.transform = 0
 handlers["monitor.layout_changed"]()
-assert(#commands == 0, "rotating the phone reloaded the config")
+assert(#commands == 1 and commands[1] == "hyprctl reload", "a phone turned wide did not reload")
 phone.transform = 1
+commands = {}
+chosen, defaults = nil, {}
+load()
 
 -- A wider monitor plugged in reloads, once; reloaded with it attached, the
 -- default is left alone.
@@ -436,9 +448,12 @@ assert(#defaults == 0, "the removal was acted on before the monitor list caught 
 timers[#timers]()
 assert(#defaults == 1 and defaults[1] == "compact", "unplugging the wider monitor did not make the default compact")
 
--- A default chosen under Appearance > Workspace Layout wins on a phone too.
+-- The screen's size wins over a chosen default and a workspace's own layout,
+-- which are set aside, not saved over.
 chosen, defaults = "dwindle", {}
+own = { ["1"] = "dwindle", ["2"] = "compact" }
 load()
-assert(#defaults == 0, "a chosen default was replaced by compact")
+assert(#defaults == 1 and defaults[1] == "compact", "a chosen default kept a phone from compact")
+assert(set["1"] == "compact" and set["2"] == nil, "a workspace's own layout kept it from compact on a phone")
 LUA
-pass "phone-sized monitors make workspaces compact unless a default was chosen or a wider one is attached"
+pass "phone-sized monitors make every workspace compact until a wider one shows"
