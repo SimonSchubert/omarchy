@@ -677,7 +677,9 @@ Item {
   }
 
   // spans (owl 10) as rich text: each piece styled on its own, the spaces at its ends kept.
-  function spansHtml(pieces) {
+  // basePx: the Text's own size, written onto pieces without one, since the
+  // Text itself takes its largest piece's size (textC).
+  function spansHtml(pieces, basePx) {
     var out = ""
     for (var i = 0; i < pieces.length; i++) {
       var piece = pieces[i] || {}
@@ -686,6 +688,7 @@ Item {
       if (piece.fontWeight !== undefined || piece.bold !== undefined) css.push("font-weight:" + root.weightOf(piece.fontWeight, piece.bold))
       if (piece.italic !== undefined) css.push("font-style:" + (piece.italic ? "italic" : "normal"))
       if (typeof piece.fontSize === "number" && isFinite(piece.fontSize)) css.push("font-size:" + Math.max(1, Math.min(1000, piece.fontSize)) * root.dp + "px")
+      else if (basePx > 0) css.push("font-size:" + basePx + "px")
       if (typeof piece.letterSpacing === "number" && isFinite(piece.letterSpacing)) css.push("letter-spacing:" + Math.max(-1000, Math.min(1000, piece.letterSpacing)) * root.dp + "px")
       if (piece.font) css.push("font-family:'" + root.family(piece.font).replace(/'/g, "") + "'")
       var t = String(piece.text === undefined || piece.text === null ? "" : piece.text)
@@ -701,10 +704,23 @@ Item {
     // lines about 1.17 em apart against this font's 1.32, and a Qt Text keeps
     // its font's own height on a single line whatever lineHeight says. So the
     // box is lines x 1.17 em, and the glyphs sit centred in each line.
+    // A line of spans is as tall as its largest, as Android's is: a 34 dp
+    // clock spanned into a 14 dp Text gets a 34 dp line, not a 14 dp one.
+    // Qt lays rich text out by the Text's own font, so the Text takes the
+    // largest piece's size and the pieces without one keep its own.
     Item {
       id: textBox
-      readonly property real line: label.font.pixelSize * 1.17
       readonly property bool spanned: Array.isArray(root.p.spans)
+      readonly property real basePx: Math.max(1, Math.min(1000, L.num(root.p.fontSize, root.textStyle[0])) * root.dp)
+      readonly property real largestSpan: {
+        var px = 0
+        if (textBox.spanned) for (var i = 0; i < root.p.spans.length; i++) {
+          var size = L.num(root.p.spans[i] ? root.p.spans[i].fontSize : undefined, 0)
+          px = Math.max(px, Math.min(1000, size) * root.dp)
+        }
+        return px
+      }
+      readonly property real line: label.font.pixelSize * 1.17
       implicitWidth: label.implicitWidth
       implicitHeight: Math.max(L.minLines(root.p), label.lineCount) * textBox.line
       Text {
@@ -714,10 +730,10 @@ Item {
         anchors.verticalCenter: parent.top
         anchors.verticalCenterOffset: Math.max(1, label.lineCount) * textBox.line / 2
         textFormat: textBox.spanned ? Text.RichText : Text.PlainText
-        text: textBox.spanned ? root.spansHtml(root.p.spans)
+        text: textBox.spanned ? root.spansHtml(root.p.spans, textBox.basePx)
           : root.p.text === undefined || root.p.text === null ? "\u2026" : String(root.p.text)
         color: root.p.color || (root.widget ? root.widget.ink(root.textStyle[1] ? "muted" : "foreground") : "white")
-        font.pixelSize: Math.max(1, Math.min(1000, L.num(root.p.fontSize, root.textStyle[0])) * root.dp)
+        font.pixelSize: Math.max(textBox.basePx, textBox.largestSpan)
         font.weight: root.weightOf(root.p.fontWeight, root.p.bold)
         font.italic: root.p.italic === true
         font.letterSpacing: Math.max(-1000, Math.min(1000, L.num(root.p.letterSpacing, 0))) * root.dp
