@@ -112,6 +112,10 @@ QtObject {
   }
   Component.onCompleted: Owl.setZoneReader(root.readZone)
 
+  // An answer the shell gives a widget's request itself, as the text a server
+  // would send with 200, or null to send the request.
+  function cannedAnswer(method, url) { return null }
+
   // A widget's text field took or lost focus: a phone raises its keyboard.
   function fieldFocused(focused) {}
 

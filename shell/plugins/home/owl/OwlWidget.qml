@@ -683,6 +683,8 @@ Item {
     // public key, so this runtime cannot make that check, and a request that
     // asked for it (its secrets included) is not sent without it.
     if (pin !== null && pin !== undefined) return done(0, "", "pin: can't be checked on this shell, request not sent")
+    var canned = root.host.cannedAnswer(method, url)
+    if (canned !== null && canned !== undefined) return done(200, String(canned), "")
     if (root.requests >= root.maxRequests) {
       if (root.waiting.length >= root.maxWaiting) return done(0, "", "too many requests waiting, not sent")
       root.waiting.push([method, url, headers, body, seconds, done, !!source])

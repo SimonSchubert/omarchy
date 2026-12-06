@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import qs.Commons
 import "owl" as Owl
 
@@ -56,6 +58,29 @@ Owl.OwlHost {
     host.cleared = next
     if (!dismiss && item.app) Util.execArgv(["omarchy-hyprland-focus-app", item.app])
     return true
+  }
+
+  // Canned answers, for showing the faces on a phone with no network:
+  // ~/.config/omarchy/home/canned.json maps a URL up to its query to the JSON
+  // its server would answer, and a face's GET for it gets that instead.
+  property var canned: ({})
+  property FileView cannedFile: FileView {
+    path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/omarchy/home/canned.json"
+    // Read before the faces send their first requests.
+    blockLoading: true
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try { host.canned = JSON.parse(text()) || {} } catch (e) { host.canned = {} }
+    }
+    onLoadFailed: host.canned = {}
+  }
+
+  function cannedAnswer(method, url) {
+    if (method !== "GET") return null
+    var key = String(url).split("?")[0]
+    return Object.prototype.hasOwnProperty.call(host.canned, key) ? JSON.stringify(host.canned[key]) : null
   }
 
   function act(widget, name, args) {
