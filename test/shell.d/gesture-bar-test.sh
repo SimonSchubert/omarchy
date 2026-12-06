@@ -52,16 +52,24 @@ JS
 ROOT="$ROOT" run_node_test <<'JS'
 const gesture = requireFromRoot('shell/plugins/gesture-bar/GestureModel.js')
 
-// The quick switch goes through apps by recency, one per workspace; the home
-// screen (an empty workspace) and special workspaces are not among them.
+// The quick switch goes through every window by recency, windows sharing a
+// workspace (opened while the screen was wide) included; dialogs floating
+// over an app, the home screen (an empty workspace) and special workspaces
+// are not among them.
 const apps = gesture.switchList([
   { address: 'a', workspaceId: 1 },
   { address: 'b', workspaceId: 2 },
-  { address: 'dialog', workspaceId: 2 },
+  { address: 'dialog', workspaceId: 2, floating: true },
   { address: 'c', workspaceId: 3 },
   { address: 'scratch', workspaceId: -98 }
 ], ['c', 'dialog', 'a', 'b'])
-assertEqual(apps.map(w => w.address).join(','), 'c,dialog,a', 'apps are newest first, one per workspace')
+assertEqual(apps.map(w => w.address).join(','), 'c,a,b', 'apps are newest first, dialogs left out')
+const shared = gesture.switchList([
+  { address: 'foot', workspaceId: 1 },
+  { address: 'calc', workspaceId: 1 },
+  { address: 'picker', workspaceId: 4, floating: true }
+], ['calc', 'foot'])
+assertEqual(shared.map(w => w.address).join(','), 'calc,foot,picker', 'windows sharing a workspace are apps of their own, and a lone floating window is one')
 
 // Right goes to the app used before, left back again, and past either end
 // round to the other, so every app can be reached either way.
@@ -81,7 +89,7 @@ assertEqual(gesture.switchTarget(apps, -1, 1), 0, 'from the home screen a swipe 
 assertEqual(gesture.switchTarget(apps, -1, -1), 2, 'from the home screen a swipe left opens the oldest app')
 assertEqual(gesture.switchTarget([], -1, 1), -1, 'with no apps nothing happens')
 assertEqual(gesture.switchTarget(apps, 0, 0), -1, 'no step, no switch')
-assertEqual(gesture.switchTarget(apps, 0, 1, w => w.address !== 'dialog'), 2, 'an app that has gone is passed over')
+assertEqual(gesture.switchTarget(apps, 0, 1, w => w.address !== 'a'), 2, 'an app that has gone is passed over')
 assertEqual(gesture.switchTarget(apps, 0, 1, () => false), -1, 'with every other app gone nothing happens')
 
 assertEqual(gesture.sameAddress('0x55AA', '55aa'), true, 'an address matches with or without its 0x')

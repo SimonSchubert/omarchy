@@ -76,7 +76,7 @@ Item {
       var t = toplevels[i]
       if (!t.workspace || t.workspace.id <= 0) continue
       var ipc = t.lastIpcObject || ({})
-      list.push({ address: String(t.address), workspaceId: t.workspace.id, focusHistoryID: ipc.focusHistoryID })
+      list.push({ address: String(t.address), workspaceId: t.workspace.id, floating: !!ipc.floating, focusHistoryID: ipc.focusHistoryID })
     }
     return list
   }
@@ -88,9 +88,14 @@ Item {
     var live = liveWindows()
     if (!switching) {
       switchApps = GestureModel.switchList(live, order)
+      // The app on screen: the focused window when it is on this screen's
+      // workspace, else that workspace's most recent one (-1: the home screen).
       switchCursor = -1
+      var active = Hyprland.activeToplevel
+      var activeAddress = active && active.workspace && active.workspace.id === workspaceId ? String(active.address) : ""
       for (var i = 0; i < switchApps.length; i++) {
-        if (switchApps[i].workspaceId === workspaceId) { switchCursor = i; break }
+        if (activeAddress && GestureModel.sameAddress(switchApps[i].address, activeAddress)) { switchCursor = i; break }
+        if (switchCursor < 0 && switchApps[i].workspaceId === workspaceId) switchCursor = i
       }
     }
     var target = GestureModel.switchTarget(switchApps, switchCursor, direction, function(app) {

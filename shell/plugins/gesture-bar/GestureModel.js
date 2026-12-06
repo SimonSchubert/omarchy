@@ -69,15 +69,19 @@ function touch(order, address) {
 }
 
 // The apps a swipe across the pill steps through, as a phone's quick switch:
-// one per workspace (its most recently used window), most recent first. The
-// home screen, an empty workspace, is not one of them.
+// every window, most recent first, as recent apps shows them. Windows opened
+// on a wide screen can share a workspace that turned compact, one at a time
+// on screen, and each is still an app to switch to. A floating window on a
+// workspace with a tiled one is a dialog over that app, not an app of its
+// own. The home screen, an empty workspace, is not one of them.
 function switchList(windows, order) {
-  var seen = {}
+  var tiled = {}
+  for (var i = 0; i < (windows || []).length; i++) {
+    if (!windows[i].floating) tiled[Number(windows[i].workspaceId)] = true
+  }
   return byRecent(windows, order).filter(function(w) {
     var id = Number(w.workspaceId)
-    if (!(id > 0) || seen[id]) return false
-    seen[id] = true
-    return true
+    return id > 0 && !(w.floating && tiled[id])
   })
 }
 
