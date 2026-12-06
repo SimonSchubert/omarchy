@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "omarchy.home",
+  "name": "Home screen",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Pages of widget store faces as the home screen of narrow screens, swiped through sideways, with a swipe up for the app drawer",
+  "kinds": [
+    "service"
+  ],
+  "entryPoints": {
+    "service": "Home.qml"
+  }
+}

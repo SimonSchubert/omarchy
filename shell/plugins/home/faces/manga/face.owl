@@ -1,0 +1,1232 @@
+face "manga" {
+  // A page of a manga. A halftone city under the hour's sky and the weather, the newest notification as a
+  // caption, a close-up that sleeps at night, fastfetch and Hacker News' front page.
+  // The page is the theme's paper and ink: its background and foreground, with the accent for red.
+
+  meta {
+    owl: 16
+    description: "A manga page: a halftone city that follows the hour and the weather, your newest notification, a close-up, fastfetch that opens your whole system, and Hacker News"
+    version: "1.10"
+    license: "MIT"
+    category: "fun"
+  }
+
+  // What it says, in the phone's language where it has a set. Day and month names come from the phone; words fastfetch
+  // uses as names (os, host, kernel, cpu, shell, android, wm) stay as they are, and wttr.in's sky is named by its code.
+  strings {
+    en {
+      date: "EEE d MMM"; inbox: "inbox"; notifications: "notifications"; quiet: "all quiet"; allow: "allow access"
+      nothing: "Nothing new. The city sleeps, or pretends to."
+      tapAllow: "Tap to let the page read your notifications."
+      none: "none"; uptime: "uptime"; pkgs: "pkgs"; theme: "theme"; apps: n => "${n} apps"
+      mem: "mem"; disk: "disk"; bat: "bat"; free: b => "${b} free"; comments: n => "${n} cmts"
+      ago: s => fmtAgo(0, s)
+      sky: (code, desc) => desc
+      // The system screen, in the fetch widget's words.
+      packages: "packages"; display: "display"; memory: "memory"
+      battery: "battery"; appsKey: "apps"; byDefault: "default"; phone: "phone"; device: "device"; hardware: "hardware"
+      launcher: "launcher"; security: "security"; build: "build"; locale: "locale"; cores: "cores"; storage: "storage"
+      level: "level"; temperature: "temperature"
+      voltage: "voltage"; health: "health"; cycles: "cycles"; technology: "technology"; version: "version"
+      explicit: "explicit"; upgraded: "upgraded"; never: "never"; unknown: "unknown"; installLinux: "install linux"
+      notInstalled: "not installed. arch linux arm adds a terminal, agents and pacman to the launcher."
+      upTo: ghz => " · up to ${ghz} GHz"
+      androidApps: n => "${n} android apps"
+      appCount: n => "${n} apps"
+      word: w => w
+    }
+    id {
+      date: "EEE d MMM"; inbox: "kotak masuk"; notifications: "notifikasi"; quiet: "sepi"; allow: "izinkan akses"
+      nothing: "Tak ada yang baru. Kota sedang tidur, atau pura-pura tidur."
+      tapAllow: "Ketuk agar halaman ini bisa membaca notifikasimu."
+      none: "tidak ada"; uptime: "aktif"; pkgs: "paket"; theme: "tema"; apps: n => "${n} aplikasi"
+      mem: "ram"; disk: "disk"; bat: "baterai"; free: b => "${b} kosong"; comments: n => "${n} komentar"
+      ago: s => s < 60 ? "kini" : s < 3600 ? "${floor(s / 60)}m" : s < 86400 ? "${floor(s / 3600)}j" : "${floor(s / 86400)}h"
+      sky: (code, desc) => get({
+        "113": "cerah", "116": "cerah berawan", "119": "berawan", "122": "mendung", "143": "kabut tipis",
+        "176": "hujan lokal", "179": "salju lokal", "182": "hujan salju lokal", "185": "gerimis beku lokal",
+        "200": "badai petir", "227": "salju tertiup angin", "230": "badai salju", "248": "kabut", "260": "kabut beku",
+        "263": "gerimis ringan lokal", "266": "gerimis ringan", "281": "gerimis beku", "284": "gerimis beku lebat",
+        "293": "hujan ringan lokal", "296": "hujan ringan", "299": "kadang hujan sedang", "302": "hujan sedang",
+        "305": "kadang hujan lebat", "308": "hujan lebat", "311": "hujan beku ringan", "314": "hujan beku lebat",
+        "317": "hujan salju ringan", "320": "hujan salju lebat", "323": "salju ringan lokal", "326": "salju ringan",
+        "329": "salju sedang lokal", "332": "salju sedang", "335": "salju lebat lokal", "338": "salju lebat",
+        "350": "butiran es", "353": "hujan ringan sesaat", "356": "hujan lebat sesaat", "359": "hujan deras",
+        "362": "hujan salju ringan sesaat", "365": "hujan salju lebat sesaat", "368": "salju ringan sesaat",
+        "371": "salju lebat sesaat", "374": "butiran es ringan", "377": "butiran es lebat",
+        "386": "hujan ringan berpetir", "389": "hujan lebat berpetir", "392": "salju ringan berpetir",
+        "395": "salju lebat berpetir"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "paket"; display: "layar"; memory: "memori"
+      battery: "baterai"; appsKey: "aplikasi"; byDefault: "default"; phone: "ponsel"; device: "perangkat"; hardware: "perangkat keras"
+      launcher: "launcher"; security: "keamanan"; build: "build"; locale: "bahasa"; cores: "inti"
+      storage: "penyimpanan"; level: "level"; temperature: "suhu"; voltage: "tegangan"; health: "kondisi"; cycles: "siklus"
+      technology: "teknologi"; version: "versi"; explicit: "diinstal manual"; upgraded: "diperbarui"; never: "belum pernah"
+      unknown: "tidak diketahui"; installLinux: "instal linux"
+      notInstalled: "belum terinstal. arch linux arm menambahkan terminal, agen, dan pacman ke launcher."
+      upTo: ghz => " · hingga ${ghz} GHz"
+      androidApps: n => "${n} aplikasi android"
+      appCount: n => "${n} aplikasi"
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "mengisi", "plugged in": "tercolok", "on battery": "tanpa cas", "good": "baik",
+        "overheating": "kepanasan", "dead": "tidak berfungsi", "over voltage": "tegangan berlebih", "cold": "dingin",
+        "failing": "bermasalah", "wireless": "nirkabel", "dock": "dok"
+      }, w, w)
+    }
+    es {
+      date: "EEE d MMM"; inbox: "buzón"; notifications: "notificaciones"; quiet: "silencio"; allow: "dar acceso"
+      nothing: "Nada nuevo. La ciudad duerme, o finge dormir."
+      tapAllow: "Toca para que la página lea tus notificaciones."
+      none: "ninguna"; uptime: "uptime"; pkgs: "paq."; theme: "tema"; apps: n => "${n} apps"
+      mem: "ram"; disk: "disco"; bat: "batería"; free: b => "${b} libres"; comments: n => "${n} coment."
+      ago: s => s < 60 ? "ahora" : s < 3600 ? "${floor(s / 60)}m" : s < 86400 ? "${floor(s / 3600)}h" : "${floor(s / 86400)}d"
+      sky: (code, desc) => get({
+        "113": "despejado", "116": "parcialmente nublado", "119": "nublado", "122": "cubierto", "143": "neblina",
+        "176": "lluvia dispersa", "179": "nieve dispersa", "182": "aguanieve dispersa", "185": "llovizna helada dispersa",
+        "200": "tormenta eléctrica", "227": "nieve con viento", "230": "ventisca", "248": "niebla", "260": "niebla helada",
+        "263": "llovizna ligera dispersa", "266": "llovizna ligera", "281": "llovizna helada", "284": "llovizna helada intensa",
+        "293": "lluvia ligera dispersa", "296": "lluvia ligera", "299": "a ratos lluvia moderada", "302": "lluvia moderada",
+        "305": "a ratos lluvia fuerte", "308": "lluvia fuerte", "311": "lluvia helada ligera", "314": "lluvia helada fuerte",
+        "317": "aguanieve ligera", "320": "aguanieve fuerte", "323": "nevada ligera dispersa", "326": "nevada ligera",
+        "329": "nevada moderada dispersa", "332": "nevada moderada", "335": "nevada fuerte dispersa", "338": "nevada fuerte",
+        "350": "granizo fino", "353": "chubascos ligeros", "356": "chubascos fuertes", "359": "aguacero",
+        "362": "chubascos de aguanieve ligeros", "365": "chubascos de aguanieve fuertes", "368": "chubascos de nieve ligeros",
+        "371": "chubascos de nieve fuertes", "374": "chubascos de granizo fino ligeros", "377": "chubascos de granizo fino fuertes",
+        "386": "lluvia ligera con truenos", "389": "lluvia fuerte con truenos", "392": "nieve ligera con truenos",
+        "395": "nieve fuerte con truenos"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "paquetes"; display: "pantalla"; memory: "memoria"
+      battery: "batería"; appsKey: "apps"; byDefault: "predeterminado"; phone: "teléfono"; device: "dispositivo"; hardware: "hardware"
+      launcher: "launcher"; security: "seguridad"; build: "compilación"; locale: "idioma"; cores: "núcleos"
+      storage: "almacenamiento"; level: "nivel"; temperature: "temperatura"; voltage: "voltaje"; health: "salud"; cycles: "ciclos"
+      technology: "tecnología"; version: "versión"; explicit: "explícitos"; upgraded: "actualizado"; never: "nunca"
+      unknown: "desconocido"; installLinux: "instalar linux"
+      notInstalled: "no instalado. arch linux arm suma una terminal, agentes y pacman al launcher."
+      upTo: ghz => " · hasta ${ghz} GHz"
+      androidApps: n => "${n} apps de android"
+      appCount: n => "${n} apps"
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "cargando", "plugged in": "conectado", "on battery": "desconectado", "good": "buena",
+        "overheating": "sobrecalentada", "dead": "inservible", "over voltage": "sobrevoltaje", "cold": "fría",
+        "failing": "fallando", "wireless": "inalámbrica", "dock": "base"
+      }, w, w)
+    }
+    pt {
+      date: "EEE d MMM"; inbox: "caixa de entrada"; notifications: "notificações"; quiet: "silêncio"; allow: "dar acesso"
+      nothing: "Nada de novo. A cidade dorme, ou finge que dorme."
+      tapAllow: "Toque para a página ler suas notificações."
+      none: "nenhum"; uptime: "uptime"; pkgs: "pacotes"; theme: "tema"; apps: n => "${n} apps"
+      mem: "ram"; disk: "disco"; bat: "bateria"; free: b => "${b} livres"; comments: n => "${n} coment."
+      ago: s => s < 60 ? "agora" : s < 3600 ? "${floor(s / 60)}m" : s < 86400 ? "${floor(s / 3600)}h" : "${floor(s / 86400)}d"
+      sky: (code, desc) => get({
+        "113": "céu limpo", "116": "parcialmente nublado", "119": "nublado", "122": "encoberto", "143": "névoa",
+        "176": "chuva isolada", "179": "neve isolada", "182": "chuva com neve isolada", "185": "garoa congelante isolada",
+        "200": "trovoada", "227": "neve com vento", "230": "nevasca", "248": "neblina", "260": "neblina congelante",
+        "263": "garoa fraca isolada", "266": "garoa fraca", "281": "garoa congelante", "284": "garoa congelante forte",
+        "293": "chuva fraca isolada", "296": "chuva fraca", "299": "às vezes chuva moderada", "302": "chuva moderada",
+        "305": "às vezes chuva forte", "308": "chuva forte", "311": "chuva congelante fraca", "314": "chuva congelante forte",
+        "317": "chuva com neve fraca", "320": "chuva com neve forte", "323": "neve fraca isolada", "326": "neve fraca",
+        "329": "neve moderada isolada", "332": "neve moderada", "335": "neve forte isolada", "338": "neve forte",
+        "350": "granizo miúdo", "353": "pancadas de chuva fracas", "356": "pancadas de chuva fortes", "359": "aguaceiro",
+        "362": "pancadas de chuva com neve fracas", "365": "pancadas de chuva com neve fortes", "368": "pancadas de neve fracas",
+        "371": "pancadas de neve fortes", "374": "pancadas de granizo miúdo fracas", "377": "pancadas de granizo miúdo fortes",
+        "386": "chuva fraca com trovões", "389": "chuva forte com trovões", "392": "neve fraca com trovões",
+        "395": "neve forte com trovões"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "pacotes"; display: "tela"; memory: "memória"
+      battery: "bateria"; appsKey: "apps"; byDefault: "padrão"; phone: "telefone"; device: "dispositivo"; hardware: "hardware"
+      launcher: "launcher"; security: "segurança"; build: "build"; locale: "idioma"; cores: "núcleos"
+      storage: "armazenamento"; level: "nível"; temperature: "temperatura"; voltage: "tensão"; health: "saúde"; cycles: "ciclos"
+      technology: "tecnologia"; version: "versão"; explicit: "explícitos"; upgraded: "atualizado"; never: "nunca"
+      unknown: "desconhecido"; installLinux: "instalar linux"
+      notInstalled: "não instalado. o arch linux arm adiciona um terminal, agentes e o pacman ao launcher."
+      upTo: ghz => " · até ${ghz} GHz"
+      androidApps: n => "${n} apps android"
+      appCount: n => "${n} apps"
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "carregando", "plugged in": "na tomada", "on battery": "na bateria", "good": "boa",
+        "overheating": "superaquecida", "dead": "inutilizável", "over voltage": "sobretensão", "cold": "fria",
+        "failing": "falhando", "wireless": "sem fio", "dock": "dock"
+      }, w, w)
+    }
+    de {
+      date: "EEE, d. MMM"; inbox: "posteingang"; notifications: "mitteilungen"; quiet: "alles ruhig"; allow: "freigeben"
+      nothing: "Nichts Neues. Die Stadt schläft, oder tut nur so."
+      tapAllow: "Tippe, damit die Seite deine Benachrichtigungen lesen darf."
+      none: "keine"; uptime: "uptime"; pkgs: "pakete"; theme: "theme"; apps: n => "${n} apps"
+      mem: "ram"; disk: "speicher"; bat: "akku"; free: b => "${b} frei"; comments: n => "${n} komm."
+      ago: s => s < 60 ? "jetzt" : s < 3600 ? "${floor(s / 60)} min" : s < 86400 ? "${floor(s / 3600)} std" : "${floor(s / 86400)} tg"
+      sky: (code, desc) => get({
+        "113": "klar", "116": "teils bewölkt", "119": "bewölkt", "122": "bedeckt", "143": "dunst",
+        "176": "örtlich regen", "179": "örtlich schnee", "182": "örtlich schneeregen", "185": "örtlich gefrierender niesel",
+        "200": "gewitter", "227": "schneetreiben", "230": "schneesturm", "248": "nebel", "260": "gefrierender nebel",
+        "263": "örtlich leichter niesel", "266": "leichter niesel", "281": "gefrierender niesel", "284": "starker gefrierender niesel",
+        "293": "örtlich leichter regen", "296": "leichter regen", "299": "zeitweise mäßiger regen", "302": "mäßiger regen",
+        "305": "zeitweise starker regen", "308": "starker regen", "311": "leichter gefrierender regen", "314": "starker gefrierender regen",
+        "317": "leichter schneeregen", "320": "starker schneeregen", "323": "örtlich leichter schnee", "326": "leichter schnee",
+        "329": "örtlich mäßiger schnee", "332": "mäßiger schnee", "335": "örtlich starker schnee", "338": "starker schnee",
+        "350": "eiskörner", "353": "leichte regenschauer", "356": "starke regenschauer", "359": "wolkenbruch",
+        "362": "leichte schneeregenschauer", "365": "starke schneeregenschauer", "368": "leichte schneeschauer",
+        "371": "starke schneeschauer", "374": "leichte eiskörnerschauer", "377": "starke eiskörnerschauer",
+        "386": "leichter regen mit gewitter", "389": "starker regen mit gewitter", "392": "leichter schnee mit gewitter",
+        "395": "starker schnee mit gewitter"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "pakete"; display: "display"; memory: "ram"
+      battery: "akku"; appsKey: "apps"; byDefault: "standard"; phone: "smartphone"; device: "gerät"; hardware: "hardware"
+      launcher: "launcher"; security: "sicherheit"; build: "build"; locale: "sprache"; cores: "kerne"; storage: "speicher"
+      level: "ladestand"; temperature: "temperatur"; voltage: "spannung"; health: "zustand"; cycles: "ladezyklen"
+      technology: "technologie"; version: "version"; explicit: "explizit"; upgraded: "aktualisiert"; never: "nie"
+      unknown: "unbekannt"; installLinux: "linux installieren"
+      notInstalled: "nicht installiert. arch linux arm bringt ein terminal, agenten und pacman in den launcher."
+      upTo: ghz => " · bis ${ghz} GHz"
+      androidApps: n => "${n} android-apps"
+      appCount: n => "${n} apps"
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "lädt", "plugged in": "angeschlossen", "on battery": "akkubetrieb", "good": "gut",
+        "overheating": "überhitzt", "dead": "defekt", "over voltage": "überspannung", "cold": "kalt",
+        "failing": "schwächelt", "wireless": "kabellos", "dock": "dock"
+      }, w, w)
+    }
+    zh {
+      date: "M月d日 EEE"; inbox: "收件箱"; notifications: "通知"; quiet: "静悄悄"; allow: "允许访问"
+      nothing: "没有新消息。城市睡着了，或者在装睡。"
+      tapAllow: "点按一下，让这一页读取你的通知。"
+      none: "无"; uptime: "运行时间"; pkgs: "软件包"; theme: "主题"; apps: n => "${n} 个应用"
+      mem: "内存"; disk: "存储"; bat: "电池"; free: b => "可用 ${b}"; comments: n => "${n} 评论"
+      ago: s => s < 60 ? "刚刚" : s < 3600 ? "${floor(s / 60)}分钟" : s < 86400 ? "${floor(s / 3600)}小时" : "${floor(s / 86400)}天"
+      sky: (code, desc) => get({
+        "113": "晴", "116": "局部多云", "119": "多云", "122": "阴", "143": "薄雾",
+        "176": "局部有雨", "179": "局部有雪", "182": "局部雨夹雪", "185": "局部冻毛毛雨",
+        "200": "雷暴", "227": "风吹雪", "230": "暴风雪", "248": "雾", "260": "冻雾",
+        "263": "局部小毛毛雨", "266": "小毛毛雨", "281": "冻毛毛雨", "284": "强冻毛毛雨",
+        "293": "局部小雨", "296": "小雨", "299": "间歇中雨", "302": "中雨",
+        "305": "间歇大雨", "308": "大雨", "311": "小冻雨", "314": "大冻雨",
+        "317": "小雨夹雪", "320": "大雨夹雪", "323": "局部小雪", "326": "小雪",
+        "329": "局部中雪", "332": "中雪", "335": "局部大雪", "338": "大雪",
+        "350": "冰粒", "353": "小阵雨", "356": "大阵雨", "359": "暴雨",
+        "362": "小阵雨夹雪", "365": "大阵雨夹雪", "368": "小阵雪",
+        "371": "大阵雪", "374": "小阵冰粒", "377": "大阵冰粒",
+        "386": "雷阵雨", "389": "强雷阵雨", "392": "小雷阵雪",
+        "395": "大雷阵雪"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "软件包"; display: "屏幕"; memory: "内存"
+      battery: "电池"; appsKey: "应用"; byDefault: "默认"; phone: "手机"; device: "设备"; hardware: "硬件"
+      launcher: "启动器"; security: "安全补丁"; build: "版本号"; locale: "语言"; cores: "核心"; storage: "存储"
+      level: "电量"; temperature: "温度"; voltage: "电压"; health: "健康度"; cycles: "循环次数"
+      technology: "类型"; version: "版本"; explicit: "手动安装"; upgraded: "上次升级"; never: "从未"
+      unknown: "未知"; installLinux: "安装 linux"
+      notInstalled: "未安装。arch linux arm 为启动器带来终端、智能体和 pacman。"
+      upTo: ghz => " · 最高 ${ghz} GHz"
+      androidApps: n => "${n} 个 android 应用"
+      appCount: n => "${n} 个应用"
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "充电中", "plugged in": "已接电源", "on battery": "电池供电", "good": "良好",
+        "overheating": "过热", "dead": "损坏", "over voltage": "过压", "cold": "过冷",
+        "failing": "故障", "wireless": "无线", "dock": "底座"
+      }, w, w)
+    }
+    ru {
+      date: "EEE d MMM"; inbox: "входящие"; notifications: "уведомления"; quiet: "тишина"; allow: "дать доступ"
+      nothing: "Ничего нового. Город спит — или делает вид."
+      tapAllow: "Нажмите, чтобы страница могла читать уведомления."
+      none: "нет"; uptime: "аптайм"; pkgs: "пакеты"; theme: "тема"; apps: n => "${n} прил."
+      mem: "озу"; disk: "диск"; bat: "батарея"; free: b => "свободно ${b}"; comments: n => "${n} комм."
+      ago: s => s < 60 ? "сейчас" : s < 3600 ? "${floor(s / 60)} мин" : s < 86400 ? "${floor(s / 3600)} ч" : "${floor(s / 86400)} д"
+      sky: (code, desc) => get({
+        "113": "ясно", "116": "переменная облачность", "119": "облачно", "122": "пасмурно", "143": "дымка",
+        "176": "местами дождь", "179": "местами снег", "182": "местами мокрый снег", "185": "местами ледяная морось",
+        "200": "гроза", "227": "позёмка", "230": "метель", "248": "туман", "260": "ледяной туман",
+        "263": "местами слабая морось", "266": "слабая морось", "281": "ледяная морось", "284": "сильная ледяная морось",
+        "293": "местами небольшой дождь", "296": "небольшой дождь", "299": "временами умеренный дождь", "302": "умеренный дождь",
+        "305": "временами сильный дождь", "308": "сильный дождь", "311": "слабый ледяной дождь", "314": "сильный ледяной дождь",
+        "317": "небольшой мокрый снег", "320": "сильный мокрый снег", "323": "местами небольшой снег", "326": "небольшой снег",
+        "329": "местами умеренный снег", "332": "умеренный снег", "335": "местами сильный снег", "338": "сильный снег",
+        "350": "ледяная крупа", "353": "небольшой ливень", "356": "сильный ливень", "359": "проливной дождь",
+        "362": "небольшой ливень с мокрым снегом", "365": "сильный ливень с мокрым снегом", "368": "небольшой снегопад",
+        "371": "сильный снегопад", "374": "небольшая ледяная крупа", "377": "сильная ледяная крупа",
+        "386": "небольшой дождь с грозой", "389": "сильный дождь с грозой", "392": "небольшой снег с грозой",
+        "395": "сильный снег с грозой"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "пакеты"; display: "экран"; memory: "память"
+      battery: "батарея"; appsKey: "приложения"; byDefault: "по умолчанию"; phone: "телефон"; device: "устройство"
+      hardware: "оборудование"; launcher: "лаунчер"; security: "безопасность"; build: "сборка"
+      locale: "регион"; cores: "ядра"; storage: "хранилище"
+      level: "заряд"; temperature: "температура"; voltage: "напряжение"; health: "состояние"
+      cycles: "циклы"; technology: "технология"; version: "версия"; explicit: "вручную"; upgraded: "обновлено"
+      never: "никогда"; unknown: "неизвестно"; installLinux: "установить linux"
+      notInstalled: "не установлен. arch linux arm добавляет в лаунчер терминал, агентов и pacman."
+      upTo: ghz => " · до ${ghz} ГГц"
+      androidApps: n => "${n} " + (n % 10 == 1 && n % 100 != 11 ? "android-приложение" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "android-приложения" : "android-приложений")
+      appCount: n => "${n} " + (n % 10 == 1 && n % 100 != 11 ? "приложение" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "приложения" : "приложений")
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "заряжается", "plugged in": "подключено", "on battery": "разряжается", "good": "хорошее",
+        "overheating": "перегрев", "dead": "неисправность", "over voltage": "перенапряжение", "cold": "переохлаждение",
+        "failing": "износ", "wireless": "беспроводная", "dock": "док-станция"
+      }, w, w)
+    }
+    ja {
+      date: "M月d日 EEE"; inbox: "受信箱"; notifications: "通知"; quiet: "しーん…"; allow: "許可が必要"
+      nothing: "何もない。街は眠っている——いや、眠ったふりか。"
+      tapAllow: "タップして、このページに通知を読ませよう。"
+      none: "なし"; uptime: "稼働時間"; pkgs: "pkgs"; theme: "テーマ"; apps: n => "アプリ ${n} 個"
+      mem: "メモリ"; disk: "ストレージ"; bat: "電池"; free: b => "空き ${b}"; comments: n => "コメント ${n}"
+      ago: s => s < 60 ? "今" : s < 3600 ? "${floor(s / 60)} 分" : s < 86400 ? "${floor(s / 3600)} 時間" : "${floor(s / 86400)} 日"
+      sky: (code, desc) => get({
+        "113": "晴れ", "116": "晴れ時々曇り", "119": "曇り", "122": "本曇り", "143": "もや",
+        "176": "ところにより雨", "179": "ところにより雪", "182": "ところによりみぞれ", "185": "ところにより着氷性の霧雨",
+        "200": "ところにより雷", "227": "地吹雪", "230": "猛吹雪", "248": "霧", "260": "着氷性の霧",
+        "263": "ところにより弱い霧雨", "266": "弱い霧雨", "281": "着氷性の霧雨", "284": "強い着氷性の霧雨",
+        "293": "ところにより小雨", "296": "小雨", "299": "時々雨", "302": "雨",
+        "305": "時々強い雨", "308": "強い雨", "311": "弱い着氷性の雨", "314": "強い着氷性の雨",
+        "317": "弱いみぞれ", "320": "強いみぞれ", "323": "ところにより小雪", "326": "小雪",
+        "329": "ところにより雪", "332": "雪", "335": "ところにより大雪", "338": "大雪",
+        "350": "凍雨", "353": "弱いにわか雨", "356": "強いにわか雨", "359": "激しいにわか雨",
+        "362": "弱いみぞれ", "365": "強いみぞれ", "368": "弱いにわか雪",
+        "371": "強いにわか雪", "374": "弱い凍雨", "377": "強い凍雨",
+        "386": "雷を伴う弱い雨", "389": "雷を伴う強い雨", "392": "雷を伴う弱い雪",
+        "395": "雷を伴う強い雪"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "パッケージ"; display: "画面"; memory: "メモリ"
+      battery: "バッテリー"; appsKey: "アプリ"; byDefault: "デフォルト"; phone: "スマートフォン"; device: "デバイス"
+      hardware: "ハードウェア"; launcher: "ランチャー"; security: "セキュリティ"; build: "ビルド"
+      locale: "ロケール"; cores: "コア"; storage: "ストレージ"
+      level: "残量"; temperature: "温度"; voltage: "電圧"; health: "状態"
+      cycles: "サイクル数"; technology: "種類"; version: "バージョン"; explicit: "個は明示的にインストール"; upgraded: "最終更新"
+      never: "なし"; unknown: "不明"; installLinux: "linux をインストール"
+      notInstalled: "未インストール。arch linux arm を入れると、ランチャーでターミナル、エージェント、pacman が使えます。"
+      upTo: ghz => " · 最大 ${ghz} GHz"
+      androidApps: n => "android アプリ ${n} 個"
+      appCount: n => "アプリ ${n} 個"
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "充電中", "plugged in": "電源に接続", "on battery": "バッテリー駆動", "good": "良好",
+        "overheating": "過熱", "dead": "寿命", "over voltage": "過電圧", "cold": "低温",
+        "failing": "異常", "wireless": "ワイヤレス", "dock": "ドック"
+      }, w, w)
+    }
+    uk {
+      date: "EEE d MMM"; inbox: "вхідні"; notifications: "сповіщення"; quiet: "тиша"; allow: "надати доступ"
+      nothing: "Нічого нового. Місто спить — або вдає."
+      tapAllow: "Торкніться, щоб сторінка могла читати сповіщення."
+      none: "немає"; uptime: "аптайм"; pkgs: "пакети"; theme: "тема"; apps: n => "${n} дод."
+      mem: "озп"; disk: "диск"; bat: "батарея"; free: b => "вільно ${b}"; comments: n => "${n} комент."
+      ago: s => s < 60 ? "зараз" : s < 3600 ? "${floor(s / 60)} хв" : s < 86400 ? "${floor(s / 3600)} год" : "${floor(s / 86400)} дн"
+      sky: (code, desc) => get({
+        "113": "ясно", "116": "мінлива хмарність", "119": "хмарно", "122": "похмуро", "143": "серпанок",
+        "176": "місцями дощ", "179": "місцями сніг", "182": "місцями мокрий сніг", "185": "місцями крижана мряка",
+        "200": "гроза", "227": "поземок", "230": "хуртовина", "248": "туман", "260": "крижаний туман",
+        "263": "місцями слабка мряка", "266": "слабка мряка", "281": "крижана мряка", "284": "сильна крижана мряка",
+        "293": "місцями невеликий дощ", "296": "невеликий дощ", "299": "часом помірний дощ", "302": "помірний дощ",
+        "305": "часом сильний дощ", "308": "сильний дощ", "311": "слабкий крижаний дощ", "314": "сильний крижаний дощ",
+        "317": "невеликий мокрий сніг", "320": "сильний мокрий сніг", "323": "місцями невеликий сніг", "326": "невеликий сніг",
+        "329": "місцями помірний сніг", "332": "помірний сніг", "335": "місцями сильний сніг", "338": "сильний сніг",
+        "350": "крижана крупа", "353": "невелика злива", "356": "сильна злива", "359": "проливний дощ",
+        "362": "невелика злива з мокрим снігом", "365": "сильна злива з мокрим снігом", "368": "невеликий снігопад",
+        "371": "сильний снігопад", "374": "невелика крижана крупа", "377": "сильна крижана крупа",
+        "386": "невеликий дощ із грозою", "389": "сильний дощ із грозою", "392": "невеликий сніг із грозою",
+        "395": "сильний сніг із грозою"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "пакети"; display: "екран"; memory: "пам'ять"
+      battery: "батарея"; appsKey: "додатки"; byDefault: "типово"; phone: "телефон"; device: "пристрій"
+      hardware: "обладнання"; launcher: "лаунчер"; security: "безпека"; build: "збірка"
+      locale: "регіон"; cores: "ядра"; storage: "сховище"
+      level: "заряд"; temperature: "температура"; voltage: "напруга"; health: "стан"
+      cycles: "цикли"; technology: "технологія"; version: "версія"; explicit: "вручну"; upgraded: "оновлено"
+      never: "ніколи"; unknown: "невідомо"; installLinux: "встановити linux"
+      notInstalled: "не встановлено. arch linux arm додає до лаунчера термінал, агентів і pacman."
+      upTo: ghz => " · до ${ghz} ГГц"
+      androidApps: n => "${n} " + (n % 10 == 1 && n % 100 != 11 ? "android-додаток" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "android-додатки" : "android-додатків")
+      appCount: n => "${n} " + (n % 10 == 1 && n % 100 != 11 ? "додаток" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "додатки" : "додатків")
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "заряджається", "plugged in": "підключено", "on battery": "розряджається", "good": "добрий",
+        "overheating": "перегрів", "dead": "несправність", "over voltage": "перенапруга", "cold": "переохолодження",
+        "failing": "знос", "wireless": "бездротова", "dock": "док-станція"
+      }, w, w)
+    }
+    fr {
+      date: "EEE d MMM"; inbox: "notifs"; notifications: "notifications"; quiet: "calme plat"; allow: "autoriser"
+      nothing: "Rien de neuf. La ville dort, ou fait semblant."
+      tapAllow: "Touche pour que la page lise tes notifications."
+      none: "aucun"; uptime: "uptime"; pkgs: "paquets"; theme: "thème"; apps: n => "${n} " + (n < 2 ? "appli" : "applis")
+      mem: "ram"; disk: "disque"; bat: "batterie"; free: b => "${b} libres"; comments: n => "${n} com."
+      ago: s => s < 60 ? "maint." : s < 3600 ? "${floor(s / 60)} min" : s < 86400 ? "${floor(s / 3600)} h" : "${floor(s / 86400)} j"
+      sky: (code, desc) => get({
+        "113": "dégagé", "116": "partiellement nuageux", "119": "nuageux", "122": "couvert", "143": "brume",
+        "176": "pluie éparse", "179": "neige éparse", "182": "neige fondue éparse", "185": "bruine verglaçante éparse",
+        "200": "orages", "227": "chasse-neige", "230": "blizzard", "248": "brouillard", "260": "brouillard givrant",
+        "263": "bruine légère éparse", "266": "bruine légère", "281": "bruine verglaçante", "284": "forte bruine verglaçante",
+        "293": "pluie légère éparse", "296": "pluie légère", "299": "pluie modérée par moments", "302": "pluie modérée",
+        "305": "forte pluie par moments", "308": "forte pluie", "311": "pluie verglaçante légère", "314": "forte pluie verglaçante",
+        "317": "neige fondue légère", "320": "forte neige fondue", "323": "neige légère éparse", "326": "neige légère",
+        "329": "neige modérée éparse", "332": "neige modérée", "335": "forte neige éparse", "338": "forte neige",
+        "350": "grésil", "353": "averses légères", "356": "fortes averses", "359": "pluie torrentielle",
+        "362": "averses légères de neige fondue", "365": "fortes averses de neige fondue", "368": "averses de neige légères",
+        "371": "fortes averses de neige", "374": "averses de grésil légères", "377": "fortes averses de grésil",
+        "386": "pluie légère et orage", "389": "forte pluie et orage", "392": "neige légère et orage",
+        "395": "forte neige et orage"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "paquets"; display: "écran"; memory: "ram"
+      battery: "batterie"; appsKey: "applis"; byDefault: "par défaut"; phone: "téléphone"; device: "appareil"
+      hardware: "matériel"; launcher: "launcher"; security: "sécurité"; build: "build"
+      locale: "langue"; cores: "cœurs"; storage: "stockage"
+      level: "charge"; temperature: "température"; voltage: "tension"; health: "état"
+      cycles: "cycles"; technology: "techno"; version: "version"; explicit: "explicites"; upgraded: "mis à jour"
+      never: "jamais"; unknown: "inconnu"; installLinux: "installer linux"
+      notInstalled: "pas installé. arch linux arm ajoute un terminal, des agents et pacman au launcher."
+      upTo: ghz => " · jusqu’à ${ghz} GHz"
+      androidApps: n => "${n} " + (n < 2 ? "appli android" : "applis android")
+      appCount: n => "${n} " + (n < 2 ? "appli" : "applis")
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "en charge", "plugged in": "branché", "on battery": "sur batterie", "good": "bon",
+        "overheating": "surchauffe", "dead": "hors service", "over voltage": "surtension", "cold": "froid",
+        "failing": "défaillant", "wireless": "sans fil", "dock": "station d’accueil"
+      }, w, w)
+    }
+    tr {
+      date: "EEE d MMM"; inbox: "bildirim"; notifications: "bildirimler"; quiet: "ortalık sakin"; allow: "izin ver"
+      nothing: "Yeni bir şey yok. Şehir uyuyor ya da uyuyormuş gibi yapıyor."
+      tapAllow: "Sayfanın bildirimleri okuması için dokun."
+      none: "yok"; uptime: "uptime"; pkgs: "paket"; theme: "tema"; apps: n => "${n} uygulama"
+      mem: "bellek"; disk: "disk"; bat: "pil"; free: b => "${b} boş"; comments: n => "${n} yorum"
+      ago: s => s < 60 ? "şimdi" : s < 3600 ? "${floor(s / 60)} dk" : s < 86400 ? "${floor(s / 3600)} sa" : "${floor(s / 86400)} g"
+      sky: (code, desc) => get({
+        "113": "açık", "116": "parçalı bulutlu", "119": "bulutlu", "122": "kapalı", "143": "pus",
+        "176": "yer yer yağmur", "179": "yer yer kar", "182": "yer yer sulu kar", "185": "yer yer donan çisenti",
+        "200": "gök gürültülü", "227": "kar savruluyor", "230": "tipi", "248": "sis", "260": "donan sis",
+        "263": "yer yer hafif çisenti", "266": "hafif çisenti", "281": "donan çisenti", "284": "kuvvetli donan çisenti",
+        "293": "yer yer hafif yağmur", "296": "hafif yağmur", "299": "ara ara orta yağmur", "302": "orta yağmur",
+        "305": "ara ara kuvvetli yağmur", "308": "kuvvetli yağmur", "311": "hafif donan yağmur", "314": "kuvvetli donan yağmur",
+        "317": "hafif sulu kar", "320": "kuvvetli sulu kar", "323": "yer yer hafif kar", "326": "hafif kar",
+        "329": "yer yer orta kar", "332": "orta kar", "335": "yer yer yoğun kar", "338": "yoğun kar",
+        "350": "buz taneleri", "353": "hafif sağanak", "356": "kuvvetli sağanak", "359": "şiddetli sağanak",
+        "362": "hafif sulu kar sağanağı", "365": "kuvvetli sulu kar sağanağı", "368": "hafif kar sağanağı",
+        "371": "kuvvetli kar sağanağı", "374": "hafif buz tanesi sağanağı", "377": "kuvvetli buz tanesi sağanağı",
+        "386": "hafif yağmur ve gök gürültüsü", "389": "kuvvetli yağmur ve gök gürültüsü", "392": "hafif kar ve gök gürültüsü",
+        "395": "yoğun kar ve gök gürültüsü"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "paketler"; display: "ekran"; memory: "bellek"
+      battery: "pil"; appsKey: "uygulamalar"; byDefault: "varsayılan"; phone: "telefon"; device: "cihaz"; hardware: "donanım"
+      launcher: "başlatıcı"; security: "güvenlik"; build: "derleme"; locale: "dil"; cores: "çekirdek"
+      storage: "depolama"
+      level: "şarj"; temperature: "sıcaklık"; voltage: "voltaj"; health: "sağlık"; cycles: "döngü"
+      technology: "teknoloji"; version: "sürüm"; explicit: "elle yüklenen"; upgraded: "son güncelleme"; never: "hiç yapılmadı"
+      unknown: "bilinmiyor"; installLinux: "linux’u yükle"
+      notInstalled: "yüklü değil. arch linux arm, başlatıcıya bir terminal, ajanlar ve pacman ekler."
+      upTo: ghz => " · en fazla ${ghz} GHz"
+      androidApps: n => "${n} android uygulaması"
+      appCount: n => "${n} uygulama"
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "şarj oluyor", "plugged in": "takılı", "on battery": "pille çalışıyor", "good": "iyi",
+        "overheating": "aşırı ısınma", "dead": "arızalı", "over voltage": "aşırı voltaj", "cold": "soğuk",
+        "failing": "zayıflıyor", "wireless": "kablosuz", "dock": "yuva"
+      }, w, w)
+    }
+    it {
+      date: "EEE d MMM"; inbox: "notifiche"; notifications: "notifiche"; quiet: "tutto tace"; allow: "consenti"
+      nothing: "Niente di nuovo. La città dorme, o fa finta."
+      tapAllow: "Tocca per far leggere le notifiche alla pagina."
+      none: "nessuno"; uptime: "uptime"; pkgs: "pacch."; theme: "tema"; apps: n => "${n} app"
+      mem: "ram"; disk: "disco"; bat: "batteria"; free: b => "${b} liberi"; comments: n => "${n} comm."
+      ago: s => s < 60 ? "ora" : s < 3600 ? "${floor(s / 60)} min" : s < 86400 ? "${floor(s / 3600)} h" : "${floor(s / 86400)} g"
+      sky: (code, desc) => get({
+        "113": "sereno", "116": "parzialmente nuvoloso", "119": "nuvoloso", "122": "coperto", "143": "foschia",
+        "176": "pioggia sparsa", "179": "neve sparsa", "182": "nevischio sparso", "185": "pioviggine gelata sparsa",
+        "200": "temporali", "227": "neve e vento", "230": "bufera di neve", "248": "nebbia", "260": "nebbia gelata",
+        "263": "pioviggine debole sparsa", "266": "pioviggine debole", "281": "pioviggine gelata", "284": "forte pioviggine gelata",
+        "293": "pioggia debole sparsa", "296": "pioggia debole", "299": "a tratti pioggia moderata", "302": "pioggia moderata",
+        "305": "a tratti pioggia forte", "308": "pioggia forte", "311": "pioggia gelata debole", "314": "pioggia gelata forte",
+        "317": "nevischio debole", "320": "nevischio forte", "323": "neve debole sparsa", "326": "neve debole",
+        "329": "neve moderata sparsa", "332": "neve moderata", "335": "neve forte sparsa", "338": "neve forte",
+        "350": "granuli di ghiaccio", "353": "rovesci deboli", "356": "rovesci forti", "359": "rovesci torrenziali",
+        "362": "rovesci deboli di nevischio", "365": "rovesci forti di nevischio", "368": "rovesci deboli di neve",
+        "371": "rovesci forti di neve", "374": "rovesci deboli di granuli di ghiaccio", "377": "rovesci forti di granuli di ghiaccio",
+        "386": "pioggia debole e temporale", "389": "pioggia forte e temporale", "392": "neve debole e temporale",
+        "395": "neve forte e temporale"
+      }, code, lower(trim(desc)))
+      // The system screen, in the fetch widget's words.
+      packages: "pacchetti"; display: "schermo"; memory: "ram"
+      battery: "batteria"; appsKey: "app"; byDefault: "predefinito"; phone: "telefono"; device: "dispositivo"; hardware: "hardware"
+      launcher: "launcher"; security: "sicurezza"; build: "build"; locale: "lingua"; cores: "core"
+      storage: "memoria"
+      level: "carica"; temperature: "temperatura"; voltage: "tensione"; health: "stato"; cycles: "cicli"
+      technology: "tecnologia"; version: "versione"; explicit: "espliciti"; upgraded: "aggiornato"; never: "mai"
+      unknown: "sconosciuto"; installLinux: "installa linux"
+      notInstalled: "non installato. arch linux arm aggiunge al launcher un terminale, gli agenti e pacman."
+      upTo: ghz => " · fino a ${ghz} GHz"
+      androidApps: n => "${n} app android"
+      appCount: n => "${n} app"
+      // android.battery's status, health and plug.
+      word: w => get({
+        "charging": "in carica", "plugged in": "collegato", "on battery": "a batteria", "good": "buono",
+        "overheating": "surriscaldamento", "dead": "guasto", "over voltage": "sovratensione", "cold": "freddo",
+        "failing": "difettoso", "wireless": "wireless", "dock": "dock"
+      }, w, w)
+    }
+  }
+
+  background: background
+  padding: 0
+  // The city runs on under the status bar, and under a camera cutout at the side in landscape; screenTop, screenLeft
+  // and screenRight are how much of the page those cover.
+  edge: true
+
+  source now = clock every 1m
+  source n = android.notifications
+  source dev = android.device
+  // Every minute for the page; the system screen reads it again as it opens.
+  source sys = android.system every 1m
+  source bat = android.battery
+  source hn = http("https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=15") every 15m timeout 15s json
+  source wx = http("https://wttr.in/?format=j1") every 30m timeout 10s json
+  // Arch, once Linux is installed; base tools only, so the page still works without it. Where the launcher is itself
+  // Linux, android.system already has these facts, and this never runs.
+  source lxCmd = cmd("""
+    . /etc/os-release
+    printf '{"os":"%s","pkgs":%s,"explicit":%s,"shell":"%s","upgraded":"%s"}' \
+      "$PRETTY_NAME" "$(pacman -Qq | wc -l)" "$(pacman -Qqe | wc -l)" \
+      "$(basename "$SHELL") $(bash --version | head -1 | awk '{print $4}' | cut -d'(' -f1)" \
+      "$(grep -a 'starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -1 | cut -c2-11)"
+  """) every 1h json optional
+
+  // A tap on the close-up: by day it blinks, at night it wakes, looks, and drifts off again.
+  state blinkAt = -100
+  state blinkTap = 0
+
+  let heavy = "https://raw.githubusercontent.com/google/fonts/main/ofl/archivoblack/ArchivoBlack-Regular.ttf"
+
+  let h = num(fmtTime(now, "H")) + num(fmtTime(now, "m")) / 60
+  let night = clamp(max(h - 19.5, 6.5 - h) / 1.0 + 0.5, 0, 1)
+  let cur = wx.current_condition[0]
+  let code = cur.weatherCode ?? "113"
+  let cloud = code == "113" ? 0.15 : code == "116" ? 0.5 : 0.85
+  let rain = contains(["176", "263", "266", "281", "284", "293", "296", "299", "302", "305", "308", "311", "314", "353", "356", "359", "386", "389"], code) ? 1 : 0
+  let stories = (hn.hits ?? []).filter(x => x.title != null).take(12)
+
+  let lx = sys.linux ?? lxCmd
+  // A desktop host knows who and where you are; the phone's guest is root.
+  let host = lx.host ?? lower(replace(trim(dev.model ?? "phone"), " ", "-"))
+  let user = lx.user ?? (linux ? "root" : "user")
+  // The system's name with its version, where a desktop knows one the name doesn't already have.
+  let osName = lx.version == null || contains(lx.os ?? "", lx.version) ? lx.os : "${lx.os} ${lx.version}"
+  let onAndroid = dev.android != null
+  let rows = [
+    ["os", !linux ? (dev == null ? null : "Android ${dev.android}") : osName],
+    ["host", dev == null ? null : "${dev.maker} ${dev.model}"],
+    ["kernel", sys.kernel == null ? null : first(split(sys.kernel, "-"))],
+    [str.uptime, sys.uptime == null ? null : fmtDuration(sys.uptime)],
+    [str.pkgs, !linux ? (sys.apps == null ? null : str.apps(sys.apps)) : lx.pkgs == null ? null : "${lx.pkgs} (pacman)"],
+    ["shell", !linux ? str.none : lx.shell],
+    [str.theme, sys.theme == null ? null : lower(sys.theme)],
+    ["cpu", sys.cpu == null ? null : (sys.cpu.soc == "" || sys.cpu.soc == null ? sys.cpu.hardware : sys.cpu.soc)],
+    ["android", dev.android == null ? null : "${dev.android} (sdk ${dev.sdk})"],
+    ["wm", sys.launcher == null ? null : "omalauncher ${sys.launcher}"]
+  ]
+  let memPct = sys.memory == null || !sys.memory.total ? 0 : sys.memory.used / sys.memory.total * 100
+  let diskPct = sys.storage == null || !sys.storage.total ? 0 : sys.storage.used / sys.storage.total * 100
+  let gauges = [
+    [str.mem, memPct, "${round(memPct)}%"],
+    [str.disk, diskPct, sys.storage == null ? "…" : str.free(fmtBytes(sys.storage.free))],
+    [str.bat, bat.level ?? 0, "${bat.level ?? "…"}%"]
+  ]
+  let note = n.available && n.count > 0 ? n.items[0] : null
+
+  // The page: a full-bleed panel up top, then two rows of framed panels. The gutter between the rows runs
+  // uphill, S dp over the page's width, so each panel's insets come from where it sits across the page.
+  let W = tileWidth ?? 412
+  let wide = W > (tileHeight ?? 900)
+  let m = 12
+  let g = 8
+  let S = 14
+  let artW = wide ? floor(W / 2) : W
+  let CW = (wide ? W - artW : W) - 2 * m
+  let speechW = floor(CW * 0.53)
+  let eyeW = CW - speechW - g
+  let fetchW = floor(CW * 0.43)
+  let pixW = CW - fetchW - g
+  // The fastfetch panel's height, worked out as the layout splits the page, and what fits in it: its header and padding,
+  // lines of 18 dp and gauges of 25 (as drawn, gaps included). The lines take what's left after the mem and disk gauges,
+  // and bat shows only when a whole gauge still fits under them: a landscape phone shows fewer of both.
+  let fetchH = ((wide ? (tileHeight ?? 900) - screenTop - m : (tileHeight ?? 900) * 0.6 - 10) - screenInset - 8) * 0.62
+  let fetchLines = clamp(floor((fetchH - 66 - 2 * 25) / 18), 2, len(rows))
+  let fetchGauges = clamp(floor((fetchH - 66 - fetchLines * 18) / 25), 2, 3)
+  let ink = foreground
+  let paper = background
+  // How open the eye is: shut with sleep at night, and moving for a while after a tap, a blink by day. Only then is `time` read, so the
+  // page draws frames for the blink and none after it.
+  let lid = night > 0.5 ? 0.12 : 1
+  let blinkFor = night > 0.5 ? 2.4 : 0.32
+
+  // A tap's `time` can be seconds behind the frame clock's, as it read the clock before the frames started again: so the tap
+  // only marks the blink as due (-1), and it starts on the first frame after, at that frame's time.
+  when blinkAt == -1 && time != blinkTap { blinkAt = time }
+  // The blink is over: back to the still eye. Or `time` restarted under a stale tap.
+  when blinkAt >= 0 && (time > blinkAt + blinkFor || time < blinkAt - 1) { blinkAt = -100 }
+
+  // Shared by the shaders: halftone dots on a 45° screen, noise, and strokes, all in dp.
+  let lib = """
+    uniform half4 ink;
+    uniform half4 paper;
+    uniform float dpw;
+    float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+    float h2(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+    float vn(float2 p) {
+      float2 i = floor(p);
+      float2 f = fract(p);
+      float2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h2(i), h2(i + float2(1.0, 0.0)), u.x), mix(h2(i + float2(0.0, 1.0)), h2(i + float2(1.0, 1.0)), u.x), u.y);
+    }
+    float fbm(float2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      for (int i = 0; i < 5; i++) { v += a * vn(p); p = p * 2.03 + float2(17.0, 9.0); a *= 0.5; }
+      return v;
+    }
+    float dots(float2 q, float tone, float cell, float aa) {
+      if (tone < 0.03) { return 0.0; }
+      float2 r = float2(q.x + q.y, q.y - q.x) * 0.70710678 / cell;
+      float d = length(fract(r) - 0.5);
+      float rad = sqrt(clamp(tone, 0.0, 1.0)) * 0.72;
+      float w = aa / cell;
+      return 1.0 - smoothstep(rad - w, rad + w, d);
+    }
+    float seg(float2 p, float2 a, float2 b) {
+      float2 pa = p - a;
+      float2 ba = b - a;
+      float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+      return length(pa - ba * t);
+    }
+    float segT(float2 p, float2 a, float2 b) {
+      float2 ba = b - a;
+      return clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    }
+    float cover(float d, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, d); }
+    // The art is printed dark on light whatever the theme: on a dark one its foreground is the paper and its background the ink,
+    // or every picture would come out as its negative.
+    half4 inked(float k) {
+      bool dark = dot(paper.rgb, half3(0.2126, 0.7152, 0.0722)) < dot(ink.rgb, half3(0.2126, 0.7152, 0.0722));
+      return mix(dark ? ink : paper, dark ? paper : ink, clamp(k, 0.0, 1.0));
+    }
+  """
+
+  let city = """
+    uniform float night;
+    uniform float cloud;
+    uniform float seed;
+    uniform float rain;
+    half4 main(float2 p) {
+      float s = size.x / dpw;
+      float2 q = p / s;
+      float W = dpw;
+      float H = size.y / s;
+      float aa = 0.7 / s;
+      float y = q.y / H;
+      float cell = 3.4;
+      float L = 0.0;
+      float P = 0.0;
+      // The sky: darker overhead, lighter toward the roofs; nearly black at night.
+      float tone = mix(mix(0.6, 0.1, clamp(y / 0.7, 0.0, 1.0)), mix(0.97, 0.7, y), night);
+      // Clouds: lit tops, screened undersides.
+      float2 cq = float2(q.x * 0.010 + seed * 7.13, q.y * 0.026 + seed * 3.7);
+      float c = fbm(cq);
+      float above = fbm(cq - float2(0.0, 0.10));
+      float th = mix(0.68, 0.44, cloud) + y * 0.16;
+      float inC = smoothstep(th, th + 0.035, c) * smoothstep(0.95, 0.5, y);
+      float shade = clamp((above - c) * 8.0 + 0.3, 0.0, 1.0);
+      float ct = mix(0.03 + shade * 0.45, 0.5 + shade * 0.35, night);
+      tone = mix(tone, ct, inC);
+      if (night > 0.5 && inC < 0.3 && y < 0.6 && h2(floor(q / 2.6) + seed) > 0.993) { P = 1.0; }
+
+      // Far towers.
+      float bw = 22.0;
+      float fi = floor((q.x + 7.0) / bw);
+      float fx = fract((q.x + 7.0) / bw) * bw;
+      float ftop = H * (1.0 - (0.36 + 0.30 * h1(fi * 1.7 + 3.0)));
+      if (q.y > ftop && h1(fi + 11.0) > 0.12) {
+        tone = mix(0.36, 0.8, night);
+        if (fx < 4.0) { tone += 0.2; }
+        if (fract(q.y / 6.0) < 0.4 && fract(fx / 4.0) < 0.5 && fx > 5.0) {
+          tone -= 0.18;
+          if (night > 0.5 && h2(floor(float2(q.x / 4.0, q.y / 6.0))) > 0.72) { P = 1.0; }
+        }
+        L = max(L, cover(q.y - ftop, 0.6, aa));
+        L = max(L, cover(fx, 0.6, aa));
+      }
+      // Middle blocks with rows of windows.
+      float mw = 40.0;
+      float mi = floor((q.x + 23.0) / mw);
+      float mx = fract((q.x + 23.0) / mw) * mw;
+      float mtop = H * (1.0 - (0.16 + 0.28 * h1(mi * 2.3 + 5.0)));
+      if (q.y > mtop && h1(mi + 31.0) > 0.25 && mx > 3.0) {
+        P = 0.0;
+        tone = mix(0.62, 0.92, night);
+        float wx = fract((mx - 3.0) / 7.0);
+        float wy = fract((q.y - mtop) / 9.0);
+        if (wx > 0.2 && wx < 0.7 && wy > 0.3 && wy < 0.75 && q.y > mtop + 4.0) {
+          if (night < 0.5 || h2(floor(float2((q.x + 23.0 - 3.0) / 7.0, (q.y - mtop) / 9.0))) > 0.55) { P = 1.0; } else { L = 1.0; }
+        }
+        L = max(L, cover(q.y - mtop, 0.7, aa));
+        L = max(L, cover(mx - 3.0, 0.7, aa));
+      }
+      // Near: a dark block on the left with its fire escape, a pale one with ledges on the right.
+      float lx = W * 0.17;
+      float ltop = H * 0.14;
+      if (q.x < lx && q.y > ltop) {
+        P = 0.0;
+        tone = mix(0.82, 0.97, night);
+        float wx = fract(q.x / 12.0);
+        float wy = fract((q.y - ltop) / 16.0);
+        if (wx > 0.18 && wx < 0.62 && wy > 0.25 && wy < 0.75 && q.y > ltop + 8.0) {
+          if (night < 0.5 || h2(floor(float2(q.x / 12.0, (q.y - ltop) / 16.0)) + 3.0) > 0.5) { P = 1.0; } else { L = 1.0; }
+          if (night < 0.5 && wx < 0.3) { P = 0.0; L = 1.0; }
+        }
+        L = max(L, cover(abs(q.y - ltop), 0.9, aa));
+        L = max(L, cover(abs(q.y - ltop - 5.0), 0.6, aa));
+      }
+      L = max(L, cover(abs(q.x - lx), 1.1, aa) * step(ltop, q.y));
+      float ex = lx + W * 0.08;
+      if (q.x > lx && q.x < ex && q.y > H * 0.26) {
+        float fl = 30.0;
+        float j = floor((q.y - H * 0.26) / fl);
+        float y0 = H * 0.26 + j * fl;
+        L = max(L, cover(abs(q.y - y0), 0.9, aa));
+        L = max(L, cover(abs(q.y - y0 + 6.0), 0.5, aa) * step(fract(q.x / 3.0), 0.99));
+        if (fract(q.x / 3.0) < 0.2 && q.y > y0 - 6.0) { L = 1.0; }
+        float2 a = mod(j, 2.0) < 1.0 ? float2(lx + 2.0, y0) : float2(ex - 2.0, y0);
+        float2 b = mod(j, 2.0) < 1.0 ? float2(ex - 2.0, y0 + fl) : float2(lx + 2.0, y0 + fl);
+        L = max(L, cover(seg(q, a, b), 0.8, aa));
+        L = max(L, cover(seg(q, a + float2(0.0, -5.0), b + float2(0.0, -5.0)), 0.5, aa));
+      }
+      L = max(L, cover(abs(q.x - ex), 0.6, aa) * step(H * 0.26 - 6.0, q.y));
+      float rx = W * 0.8;
+      float rtop = H * 0.3;
+      if (q.x > rx && q.y > rtop) {
+        P = 0.0;
+        tone = mix(0.08, 0.7, night);
+        float ly = fract((q.y - rtop) / 14.0);
+        if (ly < 0.12) { L = 1.0; }
+        if (ly > 0.35 && ly < 0.8 && fract((q.x - rx) / 10.0) > 0.25) {
+          tone = mix(0.9, 0.95, night);
+          if (night > 0.5 && h2(floor(float2((q.x - rx) / 10.0, (q.y - rtop) / 14.0)) + 7.0) > 0.5) { P = 1.0; }
+        }
+        L = max(L, cover(abs(q.y - rtop), 1.0, aa));
+        if (q.x < rx + 6.0) { tone = mix(0.5, 0.95, night); }
+      }
+      L = max(L, cover(abs(q.x - rx), 1.2, aa) * step(rtop, q.y));
+      // Rain falls in white streaks, the way manga draws it.
+      if (rain > 0.5) {
+        float lane = (q.x + q.y * 0.3) / 13.0;
+        if (fract(lane) < 0.05 && fract(q.y / 47.0 + h1(floor(lane))) < 0.2) { P = 1.0; L = 0.0; }
+      }
+      float k = max(dots(q, tone, cell, aa), L);
+      // The panel's bottom edge: one solid rule across, over everything.
+      if (q.y > H - 5.0) { return inked(1.0); }
+      return inked(k * (1.0 - P));
+    }
+  """
+
+  let eye = """
+    uniform float open;
+    uniform float shut;
+    uniform float look;
+    half4 main(float2 p) {
+      float s = size.x / dpw;
+      float2 q = p / s;
+      float W = dpw;
+      float H = size.y / s;
+      float aa = 0.7 / s;
+      float2 u = q / H;
+      float A = W / H;
+      float ua = aa / H;
+      float L = 0.0;
+      float P = 0.0;
+      float2 c = float2(A * 0.47, 0.6);
+      float hw = min(A * 0.44, 0.8);
+      float t = (u.x - c.x) / hw;
+      float bell = max(1.0 - t * t, 0.0);
+      float yL = c.y + 0.09 * bell * (1.0 - 0.3 * t);
+      // A blink brings the upper lid down onto the lower one.
+      float yU = mix(c.y - 0.2 * open * bell * (1.0 + 0.25 * t), yL, shut);
+      // Skin: a light screen, darker toward the edges.
+      float tone = 0.12 + 0.3 * smoothstep(0.3, 0.8, length((u - float2(A * 0.5, 0.55)) / float2(A, 1.0)));
+      // The brow, and the crease above the lid.
+      float tb = (u.x - c.x + 0.02) / (hw * 1.1);
+      if (abs(tb) < 1.0) {
+        float yB = c.y - 0.36 + 0.09 * tb * tb - 0.03 * tb;
+        float th = 0.035 * (1.0 - 0.7 * tb * tb);
+        L = max(L, cover(abs(u.y - yB), th, ua));
+        if (u.y < yB && u.y > yB - 0.05 && fract((u.x * 0.6 + u.y) * 60.0) < 0.3) { tone = max(tone, 0.5); }
+      }
+      if (abs(t) < 0.9) { L = max(L, cover(abs(u.y - (c.y - 0.2 * open * bell * (1.0 + 0.25 * t) - 0.06 * bell - 0.012)), 0.005 * bell, ua)); }
+      bool inside = abs(t) < 1.0 && u.y > yU && u.y < yL;
+      if (inside) {
+        tone = 0.45 * smoothstep(0.08, 0.0, u.y - yU);
+        float2 ic = c + float2(look * 0.06, 0.02);
+        float d = length(u - ic);
+        float R = 0.15;
+        if (d < R) {
+          float a = atan(u.y - ic.y, u.x - ic.x);
+          float stri = 0.5 + 0.5 * sin(a * 34.0 + vn(float2(a * 5.0, d * 40.0)) * 5.0);
+          tone = max(tone, 0.4 + 0.3 * stri * smoothstep(R * 0.4, R, d) + 0.3 * smoothstep(0.0, -R, u.y - ic.y));
+          if (stri > 0.94 && d > R * 0.45) { L = 1.0; }
+          if (d > R - 0.016 || d < R * 0.42) { L = 1.0; }
+          if (length(u - (ic + float2(-0.055, -0.05))) < 0.042) { P = 1.0; }
+          if (length(u - (ic + float2(0.06, 0.055))) < 0.017) { P = 1.0; }
+        }
+      }
+      // The lids: a heavy upper line thickening toward the outer corner, a thin lower one.
+      if (abs(t) < 1.06) {
+        float w = 0.005 + 0.02 * bell * (0.6 + 0.4 * t) * open + 0.004;
+        L = max(L, cover(abs(u.y - yU), w, ua) * step(u.y, yU + w * 2.0));
+      }
+      if (t > -0.7 && t < 1.0) { L = max(L, cover(abs(u.y - yL), 0.004 * bell + 0.001, ua)); }
+      // Lashes curling outward, and a flick at the outer corner.
+      for (int i = 0; i < 11; i++) {
+        float tt = -0.2 + float(i) * 0.115;
+        float bt = 1.0 - tt * tt;
+        float2 base = float2(c.x + tt * hw, mix(c.y - 0.2 * open * bt * (1.0 + 0.25 * tt), c.y + 0.09 * bt * (1.0 - 0.3 * tt), shut));
+        float2 dir = normalize(float2(0.25 + 0.9 * tt, -1.0));
+        float len = 0.05 + 0.06 * max(tt, 0.0);
+        float2 mid = base + dir * len * 0.6;
+        float2 tip = mid + normalize(dir + float2(0.6, 0.3)) * len * 0.5;
+        float h = segT(u, base, mid);
+        L = max(L, cover(seg(u, base, mid), 0.007 * (1.0 - h * 0.3), ua));
+        float h2_ = segT(u, mid, tip);
+        L = max(L, cover(seg(u, mid, tip), 0.005 * (1.0 - h2_ * 0.8), ua));
+      }
+      float2 corner = float2(c.x + hw, c.y);
+      float hc = segT(u, corner, corner + float2(0.09, -0.07));
+      L = max(L, cover(seg(u, corner, corner + float2(0.09, -0.07)), 0.013 * (1.0 - hc * 0.85), ua));
+      for (int i = 0; i < 5; i++) {
+        float tt = 0.3 + float(i) * 0.15;
+        float2 base = float2(c.x + tt * hw, c.y + 0.09 * (1.0 - tt * tt) * (1.0 - 0.3 * tt));
+        float2 tip = base + float2(0.012 + 0.02 * tt, 0.03);
+        float h = segT(u, base, tip);
+        L = max(L, cover(seg(u, base, tip), 0.003 * (1.0 - h * 0.8), ua));
+      }
+      // Hair falling across the top right corner, with light along its strands.
+      float v = (u.x - A * 0.58) * 0.45 / (A * 0.42) - u.y + 0.012 * sin(u.x * 70.0);
+      if (v > 0.0) {
+        L = 1.0;
+        if (v > 0.02 && fract(v * 38.0 + vn(u * float2(4.0, 14.0)) * 1.6) < 0.1) { L = 0.0; P = 1.0; }
+      }
+      float k = max(dots(q, tone, 3.0, aa), L);
+      return inked(k * (1.0 - P));
+    }
+  """
+
+  // A framed panel: e insets each corner, [top-left x, y, top-right x, y, bottom-right x, y, bottom-left x, y], from the
+  // panel's box. Drawn behind text as paper, or over art, which it trims to the frame with paper.
+  component Frame(e, art = false) {
+    Canvas {
+      fill: true
+      let b = 1.5
+      let poly = [[e[0] + b, e[1] + b], [width - e[2] - b, e[3] + b], [width - e[4] - b, height - e[5] - b], [e[6] + b, height - e[7] - b]]
+      if art {
+        path([[0, 0], [width, 0], poly[1], poly[0]], closed: true, fill: background)
+        path([[width, 0], [width, height], poly[2], poly[1]], closed: true, fill: background)
+        path([[width, height], [0, height], poly[3], poly[2]], closed: true, fill: background)
+        path([[0, height], [0, 0], poly[0], poly[3]], closed: true, fill: background)
+      } else {
+        path(poly, closed: true, fill: background)
+      }
+      path(poly, closed: true, stroke: foreground, width: 2.6)
+    }
+  }
+
+  component Caption(lines) {
+    Column {
+      gap: 0
+      padding: [10, 6]
+      background: background
+      border: 2
+      borderColor: foreground
+      radius: 0
+      for l in lines { Text { spans: l; maxLines: 1 } }
+    }
+  }
+
+  component City() {
+    Box {
+      fill: true
+      Shader {
+        fill: true
+        fallback: muted
+        uniforms: { ink: ink, paper: paper, dpw: artW, night: night, cloud: cloud, seed: floor(now / 3600) % 97, rain: rain }
+        code: lib + city
+      }
+      Column {
+        fill: true
+        padding: [screenLeft + m, screenTop + m, m, m + 4]
+        Row {
+          Caption {
+            lines: [
+              [{text: fmtTime(now, "HH:mm"), font: heavy, fontSize: 34, color: foreground}],
+              [{text: upper(fmtTime(now, str.date)), font: "mono", fontSize: 11, letterSpacing: 2, color: foreground}]
+            ]
+          }
+        }
+        Spacer { weight: 1 }
+        if cur != null {
+          Row {
+            Spacer { weight: 1 }
+            Caption {
+              lines: [[{text: "${cur.temp_C}° ", font: heavy, fontSize: 15, color: accent}, {text: upper(str.sky(code, cur.weatherDesc[0].value ?? "")), font: "mono", fontSize: 11, letterSpacing: 1, color: foreground}]]
+            }
+          }
+        }
+      }
+    }
+  }
+
+  component Speech() {
+    Box {
+      width: speechW
+      fill: height
+      onTap: { if note != null { notification("open", note.key) } else if !n.available { notification("open", "") } }
+      Frame { e: [0, 0, 0, 0, 0, S * speechW / CW, 0, 0] }
+      Column {
+        fill: true
+        gap: 4
+        padding: [16, 14, 14, 14 + S * speechW / CW]
+        clip: true
+        Text { text: upper(note.app ?? (n.available ? str.inbox : str.notifications)); font: mono; fontSize: 12; letterSpacing: 3; color: muted; maxLines: 1 }
+        Text { text: note.title ?? (n.available ? str.quiet : str.allow); font: heavy; fontSize: 24; maxLines: 1 }
+        Text {
+          text: note.text ?? (n.available ? str.nothing : str.tapAllow)
+          fontSize: 14
+          color: muted
+          maxLines: 4
+          weight: 1
+        }
+      }
+    }
+  }
+
+  component Eye() {
+    Box {
+      width: eyeW
+      fill: height
+      onTap: { blinkTap = time; blinkAt = -1 }
+      Shader {
+        fill: true
+        fallback: muted
+        uniforms: { ink: ink, paper: paper, dpw: eyeW, open: blinkAt < 0 || night <= 0.5 ? lid : [clamp((time - blinkAt) / blinkFor, 0, 1)].map(t => 0.12 + 0.88 * min(t * 8, 1) * min((1 - t) * 2.2, 1))[0], shut: blinkAt < 0 || night > 0.5 ? 0 : 1 - abs(1 - 2 * clamp((time - blinkAt) / blinkFor, 0, 1)), look: hash(floor(now / 60)) * 2 - 1 }
+        code: lib + eye
+      }
+      Frame { e: [0, 0, 0, 0, 0, S, 0, S * (speechW + g) / CW]; art: true }
+    }
+  }
+
+  // fastfetch's panel: a tap opens the whole system on its own page.
+  component Fetch() {
+    Box {
+      width: fetchW
+      fill: height
+      onTap: screen()
+      Frame { e: [0, S, 0, S * (1 - fetchW / CW), 0, 0, 0, 0] }
+      Column {
+        fill: true
+        gap: 2
+        padding: [14, 14 + S * 0.6, 10, 12]
+        clip: true
+        Row {
+          gap: 10
+          align: center
+          Canvas {
+            width: 34
+            height: 34
+            path([[17, 0], [34, 34], [27, 30], [22, 22], [17, 20], [12, 22], [7, 30], [0, 34]], closed: true, fill: accent)
+          }
+          Column {
+            gap: 3
+            weight: 1
+            Text { text: "${user}@${host}"; font: mono; fontSize: 13; color: accent; bold: true; maxLines: 1 }
+            Row {
+              gap: 2
+              for c in [color1, color2, color3, color4, color5, color6] { Box { width: 12; height: 5; background: c } }
+            }
+          }
+        }
+        Spacer { height: 2 }
+        for r in rows.take(fetchLines) {
+          Row {
+            gap: 6
+            Text { text: r[0]; font: mono; fontSize: 12; color: accent; width: 52; maxLines: 1 }
+            Text { text: r[1]; font: mono; fontSize: 12; maxLines: 1; weight: 1 }
+          }
+        }
+        // Gauges at the foot, so the panel ends full however tall it is.
+        Spacer { weight: 1 }
+        Box { height: 1.5; fill: width; background: foreground }
+        for gg in gauges.take(fetchGauges) {
+          Column {
+            gap: 1
+            Row {
+              Text { text: gg[0]; font: mono; fontSize: 11; color: accent; weight: 1; maxLines: 1 }
+              Text { text: gg[2]; font: mono; fontSize: 11; color: muted; maxLines: 1 }
+            }
+            Canvas {
+              height: 7
+              fill: width
+              rect(0, 0, width, height, stroke: foreground, width: 1.5)
+              for i in range(floor((width - 4) * clamp(gg[1], 0, 100) / 100 / 4)) { rect(2 + i * 4, 2, 2.5, height - 4, fill: foreground) }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Hacker News' front page: tap a story to read it, its line of points and comments for the thread.
+  component News() {
+    Box {
+      width: pixW
+      fill: height
+      Frame { e: [0, S * (1 - (fetchW + g) / CW), 0, 0, 0, 0, 0, 0] }
+      // The title on an ink band that runs along the panel's slanted top.
+      Canvas {
+        height: S + 40
+        fill: width
+        onTap: url("https://news.ycombinator.com/")
+        let sl = S * (1 - (fetchW + g) / CW)
+        let bh = 34
+        let ang = deg(atan2(sl, width))
+        path([[0, sl], [width, 0], [width, bh], [0, sl + bh]], closed: true, fill: foreground)
+        rotate(-ang, width / 2, sl / 2 + bh / 2) {
+          text("HACKER NEWS", 14, sl / 2 + bh / 2 + 1, size: min(16, (width - 60) / 8.6), font: heavy, letterSpacing: 1, color: background, align: start)
+          rect(width - 36, sl / 2 + bh / 2 - 11, 22, 22, fill: accent, stroke: background, width: 1.5)
+          text("Y", width - 25, sl / 2 + bh / 2 + 1, size: 14, font: heavy, color: background, align: center)
+        }
+      }
+      Column {
+        fill: true
+        gap: 8
+        padding: [14, S * (1 - (fetchW + g) / CW) + 46, 14, 12]
+        clip: true
+        if hn == null {
+          Text { text: "…"; font: mono; color: muted }
+        } else {
+          Column {
+            scroll: true
+            weight: 1
+            gap: 10
+            for st, i in stories key st.objectID {
+              Column {
+                gap: 2
+                Row {
+                  gap: 6
+                  align: top
+                  onTap: url(st.url ?? "https://news.ycombinator.com/item?id=${st.objectID}")
+                  Text { text: "${i + 1}"; font: heavy; fontSize: 13; color: accent; width: 16 }
+                  Text { text: st.title; fontSize: 13; fontWeight: 600; maxLines: 3; weight: 1 }
+                }
+                Text {
+                  text: "▲${st.points} · ${str.comments(st.num_comments)} · ${str.ago(now - st.created_at_i)}"
+                  font: mono
+                  fontSize: 10
+                  color: muted
+                  maxLines: 1
+                  padding: [22, 0, 0, 0]
+                  onTap: url("https://news.ycombinator.com/item?id=${st.objectID}")
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  component Rows() {
+    Column {
+      fill: true
+      gap: 0
+      padding: [m, wide ? screenTop + m : 10, screenRight + m, 0]
+      Row { weight: 0.38; fill: width; gap: g; Speech {}; Eye {} }
+      Row { weight: 0.62; fill: width; gap: g; Fetch {}; News {} }
+      Spacer { height: screenInset + 8 }
+    }
+  }
+
+  if wide {
+    Row {
+      fill: true
+      gap: 0
+      Box { width: artW; fill: height; City {} }
+      Rows { weight: 1 }
+    }
+  } else {
+    Column {
+      fill: true
+      gap: 0
+      Box { weight: 0.4; fill: width; City {} }
+      Rows { weight: 0.6 }
+    }
+  }
+
+  // The system screen's parts, inked like the page: a heading on a slanted ink band, mono lines, and gauges of
+  // ink cells in a frame.
+  component SysHeading(label) {
+    Canvas {
+      height: 40
+      fill: width
+      path([[0, 12], [width * 0.62, 6], [width * 0.62, 36], [0, 40]], closed: true, fill: foreground)
+      rotate(-deg(atan2(6, width * 0.62)), width * 0.31, 24) {
+        text(upper(label), 12, 24, size: 15, font: heavy, letterSpacing: 2, color: background, align: start)
+      }
+    }
+  }
+
+  component SysLine(key, value) {
+    Row {
+      gap: 8
+      Text { text: key; font: mono; fontSize: 13; color: accent; width: 110; maxLines: 1 }
+      Text { text: value ?? "…"; font: mono; fontSize: 13; maxLines: 2; weight: 1 }
+    }
+  }
+
+  component SysGauge(pct, tint = foreground) {
+    Canvas {
+      height: 12
+      fill: width
+      rect(118, 0, width - 118, height, stroke: foreground, width: 1.5)
+      for i in range(floor((width - 122) * clamp(pct ?? 0, 0, 100) / 100 / 5)) { rect(120 + i * 5, 2, 3, height - 4, fill: tint) }
+    }
+  }
+
+  component SysMeter(label, used, total, tint = foreground) {
+    Column {
+      gap: 3
+      SysLine { key: label; value: !total ? null : "${fmtBytes(used)} / ${fmtBytes(total)} (${round(used / total * 100)}%)" }
+      SysGauge { pct: !total ? 0 : used / total * 100; tint: tint }
+    }
+  }
+
+  // Everything fastfetch knows, as the fetch widget's screen shows it.
+  screen {
+    title: "fastfetch"
+    Column {
+      scroll: true
+      gap: 6
+      Row {
+        gap: 16
+        align: center
+        padding: [14, 12]
+        border: 2
+        borderColor: foreground
+        Canvas {
+          width: 64
+          height: 64
+          path([[32, 0], [64, 64], [51, 57], [42, 42], [32, 38], [22, 42], [13, 57], [0, 64]], closed: true, fill: accent)
+        }
+        Column {
+          gap: 6
+          weight: 1
+          Text { text: "${user}@${host}"; font: heavy; fontSize: 18; color: accent; maxLines: 1 }
+          Text { text: "omalauncher ${sys.launcher} · ${lower(sys.theme ?? str.byDefault)}"; font: mono; fontSize: 11; color: muted; maxLines: 1 }
+          Column {
+            gap: 2
+            for row in [[color0, color1, color2, color3, color4, color5, color6, color7], [color8, color9, color10, color11, color12, color13, color14, color15]] {
+              Row {
+                gap: 2
+                for c in row { Box { width: 16; height: 8; background: c; border: 1; borderColor: foreground } }
+              }
+            }
+          }
+        }
+      }
+
+      SysHeading { label: onAndroid ? str.phone : str.device }
+      SysLine { key: "host"; value: dev == null ? null : "${dev.maker} ${dev.model}${sys.codename == null ? "" : " (${sys.codename})"}" }
+      // Android's own facts: absent where the launcher is Linux.
+      if onAndroid {
+        SysLine { key: "android"; value: "${dev.android} (sdk ${dev.sdk})" }
+      }
+      if sys.patch != null {
+        SysLine { key: str.security; value: sys.patch }
+      }
+      if sys.build != null {
+        SysLine { key: str.build; value: sys.build }
+      }
+      SysLine { key: "kernel"; value: sys.kernel }
+      SysLine { key: str.uptime; value: sys.uptime == null ? null : fmtDuration(sys.uptime) }
+      SysLine { key: str.locale; value: sys.locale == null ? null : "${sys.locale} · ${sys.timezone}" }
+
+      SysHeading { label: str.hardware }
+      SysLine { key: "cpu"; value: sys.cpu == null ? null : trim("${sys.cpu.maker} ${sys.cpu.soc == "" || sys.cpu.soc == null ? sys.cpu.hardware : sys.cpu.soc}") }
+      SysLine { key: str.cores; value: sys.cpu == null ? null : "${sys.cpu.cores} · ${sys.cpu.abi}${!sys.cpu.maxMhz ? "" : str.upTo(fixed(sys.cpu.maxMhz / 1000, 2))}" }
+      if lx.gpu != null {
+        SysLine { key: "gpu"; value: lx.gpu }
+      }
+      SysLine { key: str.display; value: sys.display.width == null ? null : "${sys.display.width}x${sys.display.height} @ ${sys.display.hz}Hz${sys.display.dpi == null ? "" : " · ${sys.display.dpi} dpi"}" }
+      SysMeter { label: str.memory; used: sys.memory.used; total: sys.memory.total; tint: memPct > 85 ? red : foreground }
+      // A desktop's swap, where it has any.
+      if lx.swap != null {
+        SysMeter { label: "swap"; used: lx.swap.used; total: lx.swap.total; tint: lx.swap.total && lx.swap.used / lx.swap.total > 0.85 ? red : foreground }
+      }
+      SysMeter { label: str.storage; used: sys.storage.used; total: sys.storage.total; tint: diskPct > 90 ? red : foreground }
+
+      SysHeading { label: str.battery }
+      SysLine { key: str.level; value: bat == null ? null : "${bat.level}% · ${str.word(bat.status)}${bat.plugged == null ? "" : " (" + str.word(bat.plugged) + ")"}" }
+      SysGauge { pct: bat.level ?? 0; tint: bat.level <= 15 ? red : bat.level <= 30 ? yellow : foreground }
+      if bat.temp != null {
+        SysLine { key: str.temperature; value: "${fixed(bat.temp, 1)}°C" }
+      }
+      if bat.voltage != null {
+        SysLine { key: str.voltage; value: "${fixed(bat.voltage, 2)} V" }
+      }
+      SysLine { key: str.health; value: bat.health == null ? str.unknown : str.word(bat.health) }
+      if bat.cycles != null {
+        SysLine { key: str.cycles; value: bat.cycles }
+      }
+      if bat.technology != null {
+        SysLine { key: str.technology; value: bat.technology }
+      }
+
+      SysHeading { label: str.launcher }
+      SysLine { key: str.version; value: sys.launcher }
+      SysLine { key: str.theme; value: sys.theme ?? str.byDefault }
+      SysLine { key: str.appsKey; value: sys.apps == null ? null : onAndroid ? str.androidApps(sys.apps) : str.appCount(sys.apps) }
+
+      SysHeading { label: "linux" }
+      if linux {
+        SysLine { key: "os"; value: osName }
+        if lx.wm != null {
+          SysLine { key: "wm"; value: lx.wm }
+        }
+        SysLine { key: str.packages; value: lx.pkgs == null ? null : "${lx.pkgs} (${lx.explicit} ${str.explicit})" }
+        SysLine { key: "shell"; value: lx.shell }
+        SysLine { key: str.upgraded; value: (lx.upgraded ?? "") == "" ? str.never : lx.upgraded }
+        Row {
+          justify: end
+          Button { text: "fastfetch ↗"; color: muted; onTap: terminal("command -v fastfetch >/dev/null && fastfetch || echo 'fastfetch is not installed: pacman -S fastfetch'", "fastfetch") }
+        }
+      } else {
+        Text { text: str.notInstalled; fontSize: 13; color: muted }
+        Row {
+          justify: end
+          Button { text: str.installLinux; color: accent; onTap: launcher("linux") }
+        }
+      }
+    }
+  }
+}

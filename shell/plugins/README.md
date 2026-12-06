@@ -43,6 +43,7 @@ User-installed plugins live alongside these conceptually but on disk under
 | Polkit agent  | `omarchy.polkit`          | `service`               | `polkit/PolkitAgent.qml`              |
 | Dock          | `omarchy.dock`            | `service`               | `dock/Dock.qml`                       |
 | Gesture bar   | `omarchy.gesture-bar`     | `service`               | `gesture-bar/GestureBar.qml`          |
+| Home screen   | `omarchy.home`            | `service`               | `home/Home.qml`                       |
 
 First-party bar-only widgets also carry manifests next to their QML files,
 e.g. `bar/widgets/Workspaces.manifest.json`. Rich popup widgets live in their

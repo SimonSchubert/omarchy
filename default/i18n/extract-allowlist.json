@@ -4,5 +4,7 @@
     "Omarchy Agents",
     "Tailscale"
   ],
-  "files": []
+  "files": [
+    "shell/plugins/home/owl/OwlTerminal.qml"
+  ]
 }
