@@ -5,7 +5,7 @@ The pages the home screen shows on a phone-sized screen, faces from the [widget 
 - `manga/face.owl` (page 1, "manga") and `manga/page-2.owl` (page 2, "boulevard"): `faces/simonschubert/manga` at 0587ef18.
 - `fonts/`: Archivo Black (SIL Open Font License 1.1) and Yellowtail (Apache License 2.0) from [Google Fonts](https://github.com/google/fonts), the two fonts the faces load from there, with their licenses. The host hands them to the runtime in place of the download.
 
-The runtime that draws them, `../owl/`, is the store's `runtimes/quickshell` at the same commit, with these changes:
+The runtime that draws them, `../owl/`, is the store's `runtimes/quickshell` at 10542df1, with these changes:
 
 - `OwlShader.js`, `OwlShaderCompiler.qml` and `OwlShaderNode.qml` are new: a Shader's AGSL is translated to GLSL and compiled with Qt's `qsb` (qt6-shadertools), so Shaders draw instead of their `fallback`. Shaders that sample an image or take array uniforms still draw their fallback.
 - `OwlHost.qml` has the compiler (`shaders`) and a `notifications` property that `android.notifications` reads (`OwlSource.qml`).

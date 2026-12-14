@@ -309,12 +309,12 @@ function paintOp(ctx, op, theme, fontFamily, images) {
     // Context2D has no letter spacing, so letterSpacing is left out here.
     var pieces = op.spans || [{ text: op.text }]
     var fonts = pieces.map(function(piece) { return canvasFont(op, piece, size, theme, fontFamily) })
-    var widths = pieces.map(function(piece, i) { ctx.font = fonts[i]; return ctx.measureText(piece.text).width })
+    var widths = pieces.map(function(piece, i) { return textWidth(ctx, theme, fonts[i], piece.text) })
     var total = widths.reduce(function(x, y) { return x + y }, 0)
     var x = n(1) - (op.align === "center" ? total / 2 : op.align === "end" ? total : 0)
     ctx.textAlign = "left"
     for (var t = 0; t < pieces.length; t++) {
-      ctx.font = fonts[t]
+      setFont(ctx, theme, fonts[t])
       ctx.fillStyle = pieces[t].color || base
       ctx.fillText(pieces[t].text, x, n(2))
       x += widths[t]
@@ -370,6 +370,7 @@ function scene(ctx, op, images) {
   ctx.save()
   ctx.lineJoin = "round"
   ctx.lineWidth = 0.6
+  var last = ""
   for (var q = 0; q < cols.length; q++) {
     var o = 6 * q
     var x0 = xy[o], y0 = xy[o + 1], x1 = xy[o + 2], y1 = xy[o + 3], x2 = xy[o + 4], y2 = xy[o + 5]
@@ -396,21 +397,51 @@ function scene(ctx, op, images) {
         // The image times the triangle's lit color, as the launcher draws it.
         ctx.save()
         ctx.globalCompositeOperation = "qt-multiply"
-        ctx.fillStyle = "#" + String(col).substr(3)
+        ctx.fillStyle = "#" + col.slice(-6)
         ctx.fill()
         ctx.restore()
         continue
       }
     }
-    var css = cssColor(col)
-    ctx.fillStyle = css
-    ctx.fill()
-    if (String(col).substr(1, 2).toLowerCase() === "ff") {
-      ctx.strokeStyle = css
-      ctx.stroke()
+    // #rrggbb is opaque; with an alpha in front it isn't.
+    if (col.length > 7) {
+      ctx.fillStyle = cssColor(col)
+      ctx.fill()
+      last = ""
+      continue
     }
+    // Reading a color is most of filling a small triangle, and neighbors often share theirs.
+    if (col !== last) {
+      ctx.fillStyle = col
+      ctx.strokeStyle = col
+      last = col
+    }
+    ctx.fill()
+    ctx.stroke()
   }
   ctx.restore()
+}
+
+// Qt parses a Context2D font each time it's set, even to what it already is: 0.05 ms, against 0.01 to draw a
+// character. For a drawing in spans of one character each, that was most of its frame. `theme` is made anew for
+// each painting, so it holds what that painting last set.
+function setFont(ctx, theme, font) {
+  if (theme.fontSet === font) return
+  ctx.font = font
+  theme.fontSet = font
+}
+
+// A text's width in a font, kept from one frame to the next: an animation draws the same few texts over and over.
+var widthsKept = new Map()
+function textWidth(ctx, theme, font, text) {
+  var key = font + "\n" + text
+  var width = widthsKept.get(key)
+  if (width !== undefined) return width
+  setFont(ctx, theme, font)
+  width = ctx.measureText(text).width
+  if (widthsKept.size >= 2000) widthsKept.clear()
+  widthsKept.set(key, width)
+  return width
 }
 
 // A Context2D font for a text(...) call's piece: the piece's own style over the call's.
@@ -423,10 +454,12 @@ function canvasFont(op, piece, size, theme, fontFamily) {
 }
 
 function group(ctx, op, theme, fontFamily, images, setup) {
+  var font = theme.fontSet
   ctx.save()
   setup()
   paint(ctx, op.ops || [], theme, fontFamily, images)
   ctx.restore()
+  theme.fontSet = font
 }
 
 // Every image a display list draws, so the Canvas can load them first.
